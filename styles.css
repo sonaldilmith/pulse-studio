@@ -125,6 +125,12 @@ html, body {
   font-style: normal; font-family: 'JetBrains Mono', monospace;
   font-size: 11px; color: var(--accent-2);
 }
+.export-menu .menu-sep {
+  margin-top: 5px;
+  border-top: 1px solid var(--panel-border);
+  border-radius: 0 0 8px 8px;
+  padding-top: 10px;
+}
 
 /* ---------- Panel ---------- */
 .panel {

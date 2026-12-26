@@ -110,6 +110,7 @@
 
   let W = 0, H = 0, DPR = 1;
   let pxScale = 1;
+  let svgRecorder = null;
   let noise = makeNoise(state.seed);
   let particles = [];
   let rnd = mulberry32(state.seed);
@@ -133,18 +134,17 @@
 
   function buildBuckets(pal) {
     const mode = state.colorMode;
+    let colors;
     if (mode === 0) {
-      return { buckets: pal.colors.map(() => new Path2D()), colors: pal.colors };
+      colors = pal.colors;
+    } else if (mode === 1) {
+      colors = [];
+      for (let i = 0; i < 24; i++) colors.push(`hsl(${i * 15}, 92%, 62%)`);
+    } else {
+      colors = [pal.colors[0], pal.colors[2]];
     }
-    if (mode === 1) {
-      const colors = [];
-      for (let i = 0; i < 24; i++) colors.push(`hsl(${i * 15} 92% 62%)`);
-      return { buckets: colors.map(() => new Path2D()), colors };
-    }
-    return {
-      buckets: [new Path2D(), new Path2D()],
-      colors: [pal.colors[0], pal.colors[2]],
-    };
+    const buckets = colors.map((color) => (svgRecorder ? svgRecorder.newPath(color) : new Path2D()));
+    return { buckets, colors };
   }
 
   function bucketIndex(p) {
@@ -713,6 +713,97 @@
     }, 40);
   }
 
+  /* ------------------------------ vector export ----------------------------- */
+  const MAX_SVG_SEGMENTS = 70000;
+
+  function makeSVGRecorder() {
+    const rec = { colors: [], buckets: [] };
+    rec.newPath = (color) => {
+      const segs = [];
+      rec.buckets.push(segs);
+      rec.colors.push(color);
+      let mx = 0, my = 0;
+      return {
+        moveTo(x, y) { mx = x; my = y; },
+        lineTo(x, y) { segs.push(mx, my, x, y); },
+      };
+    };
+    return rec;
+  }
+
+  function makeStubCtx() {
+    return {
+      fillStyle: '', strokeStyle: '', globalCompositeOperation: '', globalAlpha: 1,
+      lineWidth: 1, lineCap: 'butt', lineJoin: 'miter',
+      fillRect() {}, stroke() {}, drawImage() {},
+    };
+  }
+
+  function buildSVG(rec, w, h) {
+    const pal = PALETTES[state.palette];
+    const px = (n) => Math.round(n * 10) / 10;
+    const amt = (n) => Math.round(n * 1000) / 1000;
+    const g = state.grain;
+    const lw = state.width;
+
+    let defs = '';
+    let strokes = '';
+    rec.buckets.forEach((segs, i) => {
+      if (!segs.length) return;
+      let d = '';
+      for (let k = 0; k < segs.length; k += 4) {
+        d += `M${px(segs[k])} ${px(segs[k + 1])}L${px(segs[k + 2])} ${px(segs[k + 3])}`;
+      }
+      const id = `p${i}`;
+      const color = rec.colors[i] || pal.colors[0];
+      defs += `<path id="${id}" d="${d}"/>\n`;
+      if (state.glow > 0.02) {
+        strokes += `<use href="#${id}" stroke="${color}" stroke-width="${px(lw * 4.5)}" opacity="${amt(0.045 * state.glow)}"/>\n`;
+        strokes += `<use href="#${id}" stroke="${color}" stroke-width="${px(lw * 2.2)}" opacity="${amt(0.11 * state.glow)}"/>\n`;
+      }
+      strokes += `<use href="#${id}" stroke="${color}" stroke-width="${px(lw)}" opacity="0.85"/>\n`;
+    });
+
+    const hasFilm = g > 0.005;
+    const vignette = hasFilm
+      ? `<radialGradient id="vig" cx="50%" cy="50%" r="75%"><stop offset="55%" stop-color="#000" stop-opacity="0"/><stop offset="100%" stop-color="#000" stop-opacity="${amt(0.55 * g)}"/></radialGradient>`
+      : '';
+    const grainFilter = hasFilm
+      ? `<filter id="grain" x="0" y="0" width="100%" height="100%"><feTurbulence type="fractalNoise" baseFrequency="0.9" numOctaves="2" stitchTiles="stitch"/><feColorMatrix type="saturate" values="0"/></filter>`
+      : '';
+
+    return `<?xml version="1.0" encoding="UTF-8"?>\n<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}">\n<defs>\n${defs}${vignette}${grainFilter}</defs>\n<rect width="${w}" height="${h}" fill="${pal.bg}"/>\n<g fill="none" stroke-linecap="round" stroke-linejoin="round">\n${strokes}</g>\n${hasFilm ? `<rect width="${w}" height="${h}" fill="url(#vig)"/>\n<rect width="${w}" height="${h}" filter="url(#grain)" opacity="${amt(0.05 * g)}" style="mix-blend-mode:overlay"/>` : ''}\n</svg>`;
+  }
+
+  function exportSVG() {
+    const symFactor = [1, 2, 4, 6][state.symmetry];
+    const minSteps = 70;
+    const keep = { ctx, noise, rnd, particles, time: state.time, count: state.count, pointerActive: pointer.active };
+
+    const maxCount = Math.max(160, Math.floor(MAX_SVG_SEGMENTS / (minSteps * symFactor)));
+    state.count = Math.min(state.count, maxCount);
+    const steps = Math.max(minSteps, Math.min(260, Math.round(MAX_SVG_SEGMENTS / (state.count * symFactor))));
+
+    svgRecorder = makeSVGRecorder();
+    ctx = makeStubCtx();
+    noise = makeNoise(state.seed);
+    rnd = mulberry32(state.seed);
+    pointer.active = false;
+    particles = [];
+    spawnAll();
+    state.time = 0;
+    for (let i = 0; i < steps; i++) step();
+    const rec = svgRecorder;
+    svgRecorder = null;
+
+    ctx = keep.ctx; noise = keep.noise; rnd = keep.rnd; particles = keep.particles;
+    state.time = keep.time; state.count = keep.count; pointer.active = keep.pointerActive;
+
+    const svg = buildSVG(rec, W, H);
+    deliverBlob(new Blob([svg], { type: 'image/svg+xml' }), `pulse-${state.seed}.svg`);
+    toast('Exported SVG');
+  }
+
   /* -------------------------------- gallery -------------------------------- */
   const captures = [];
   let toastTimer = null;
@@ -913,7 +1004,8 @@
   exportMenu.querySelectorAll('button').forEach((btn) => {
     btn.addEventListener('click', () => {
       closeExportMenu();
-      exportPNG(parseInt(btn.dataset.scale, 10));
+      if (btn.dataset.format === 'svg') exportSVG();
+      else exportPNG(parseInt(btn.dataset.scale, 10));
     });
   });
   document.addEventListener('click', (e) => {
