@@ -83,9 +83,10 @@
     { name: 'Prism',   ...DEFAULTS, palette: 5, speed: 1.3, scale: 1.2, turb: 0.55, push: 0.6, count: 1200, fadeAmt: 0.04, life: 280, width: 1.0, glow: 0.5, field: 4, symmetry: 2, colorMode: 1 },
     { name: 'Bloom',   ...DEFAULTS, palette: 6, speed: 1.1, scale: 0.9, turb: 0.4, push: 0.5, count: 1200, fadeAmt: 0.035, life: 320, width: 1.2, glow: 0.65, field: 2, symmetry: 2 },
     { name: 'Acid',    ...DEFAULTS, palette: 7, speed: 2.1, scale: 1.6, turb: 1.0, push: 0.8, count: 1500, fadeAmt: 0.02, life: 200, width: 0.9, glow: 0.7, field: 1 },
+    { name: 'Nova',    ...DEFAULTS, palette: 8, speed: 1.4, scale: 1.0, turb: 0.6, push: 0.6, count: 1600, fadeAmt: 0.025, life: 300, width: 1.1, glow: 0.8, field: 5 },
   ];
 
-  const FIELD_NAMES = ['Flow', 'Vortex', 'Waves', 'Curl', 'Ripple'];
+  const FIELD_NAMES = ['Flow', 'Vortex', 'Waves', 'Curl', 'Ripple', 'Galaxy'];
   const FIELD_COUNT = FIELD_NAMES.length;
 
   /* cos/sin for 60° kaleidoscope rotations */
@@ -267,6 +268,14 @@
         ang = Math.atan2(dy1, dx1) + Math.PI * 0.5
             + wave * Math.PI * 0.35 * (0.3 + turb)
             + (n1 - 0.5) * turb * 1.2;
+      } else if (field === 5) {
+        // Galaxy: logarithmic spiral arms with a gentle inward pull
+        const dx = p.x - cx, dy = p.y - cy;
+        const d = Math.sqrt(dx * dx + dy * dy) + 1e-3;
+        const n1 = noise(nx, ny, t);
+        ang = Math.atan2(dy, dx) + Math.PI * 0.55
+            + Math.log(d / pxScale + 24) * 1.15
+            + (n1 - 0.5) * TAU * turb * 0.45;
       } else {
         // Flow: classic animated Perlin-style flow field
         const n1 = noise(nx, ny, t);
@@ -294,6 +303,14 @@
       p.py = p.y;
       p.x += Math.cos(ang) * p.speed * stepPx;
       p.y += Math.sin(ang) * p.speed * stepPx;
+
+      if (field === 5) {
+        const dx = p.x - cx, dy = p.y - cy;
+        const d = Math.sqrt(dx * dx + dy * dy) + 1e-3;
+        const pull = (0.42 * stepPx) / (1 + d / (140 * pxScale));
+        p.x -= (dx / d) * pull;
+        p.y -= (dy / d) * pull;
+      }
 
       p.age++;
 
@@ -433,12 +450,6 @@
       });
       row.appendChild(btn);
     });
-    const add = document.createElement('button');
-    add.className = 'preset-chip add';
-    add.textContent = '+ Save look';
-    add.title = 'Save the current settings as a look';
-    add.addEventListener('click', saveLook);
-    row.appendChild(add);
     renderLooks();
   }
 
@@ -464,7 +475,6 @@
   function renderLooks() {
     const row = $('preset-row');
     row.querySelectorAll('.preset-chip.custom').forEach((el) => el.remove());
-    const add = row.querySelector('.preset-chip.add');
     savedLooks.forEach((look, i) => {
       const btn = document.createElement('button');
       btn.className = 'preset-chip custom';
@@ -487,7 +497,7 @@
         renderLooks();
         toast(`Removed look · ${look.name}`);
       });
-      row.insertBefore(btn, add);
+      row.appendChild(btn);
     });
   }
 
@@ -626,6 +636,10 @@
 
   function reseed() {
     setSeed((Math.random() * 900000) | 0);
+  }
+
+  function stepSeed(delta) {
+    setSeed((state.seed + delta + 1000000) % 1000000);
   }
 
   let lastShuffle = { palette: -1, field: -1 };
@@ -1055,7 +1069,10 @@
   document.addEventListener('click', (e) => {
     if (!exportMenu.hidden && !(e.target instanceof Element && e.target.closest('.export-wrap'))) closeExportMenu();
   });
+  $('btn-save-look').addEventListener('click', saveLook);
   $('btn-seed-random').addEventListener('click', reseed);
+  $('btn-seed-prev').addEventListener('click', () => stepSeed(-1));
+  $('btn-seed-next').addEventListener('click', () => stepSeed(1));
   $('inp-seed').addEventListener('change', (e) => setSeed(parseInt(e.target.value, 10)));
   $('btn-collapse').addEventListener('click', () => {
     const panel = $('panel');
@@ -1083,6 +1100,8 @@
     }
     if (e.code === 'Space') { e.preventDefault(); togglePlay(); }
     if (e.key === 'r' || e.key === 'R') reseed();
+    if (e.key === '[') stepSeed(-1);
+    if (e.key === ']') stepSeed(1);
     if (e.key === 'x' || e.key === 'X') shuffle();
     if (e.key === 'c' || e.key === 'C') captureStill();
     if (e.key === 's' || e.key === 'S') exportPNG();

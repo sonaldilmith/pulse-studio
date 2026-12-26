@@ -156,7 +156,15 @@ html, body {
 .panel-body { padding: 14px 16px 16px; display: flex; flex-direction: column; gap: 14px; max-height: calc(100vh - 176px); overflow-y: auto; }
 
 .group { display: flex; flex-direction: column; gap: 10px; }
+.group-head { display: flex; align-items: center; justify-content: space-between; }
 .group-title { font-size: 10.5px; letter-spacing: 0.16em; text-transform: uppercase; color: var(--text-dim); font-weight: 600; }
+.link-btn {
+  font-family: inherit; font-size: 10.5px; font-weight: 500; letter-spacing: 0.02em;
+  color: var(--text-dim); background: transparent; border: none;
+  cursor: pointer; padding: 2px 0;
+  transition: color .15s ease;
+}
+.link-btn:hover { color: var(--accent-2); }
 
 .segmented {
   display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px;
@@ -168,6 +176,8 @@ html, body {
 .segmented.four button { font-size: 10.5px; padding: 7px 2px; }
 .segmented.five { grid-template-columns: repeat(5, 1fr); }
 .segmented.five button { font-size: 10px; padding: 7px 1px; letter-spacing: -0.01em; }
+.segmented.six { grid-template-columns: repeat(3, 1fr); gap: 3px; }
+.segmented.six button { font-size: 10.5px; padding: 6px 2px; }
 .segmented button {
   font-family: inherit; font-size: 11px; font-weight: 500; color: var(--text-dim);
   background: transparent; border: none; border-radius: 7px;
@@ -229,6 +239,7 @@ html, body {
 .seed-controls input::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
 .seed-controls input { -moz-appearance: textfield; appearance: textfield; }
 .seed-controls .ghost-btn { padding: 8px 11px; }
+.seed-controls .ghost-btn.step { padding: 6px 10px; font-size: 15px; line-height: 1.1; }
 
 .preset-row { display: flex; flex-wrap: wrap; gap: 6px; }
 .preset-chip {
@@ -251,11 +262,6 @@ html, body {
   border-color: rgba(34, 211, 238, 0.45);
   color: var(--text);
 }
-.preset-chip.add {
-  border-style: dashed;
-  color: var(--text-dim);
-}
-.preset-chip.add:hover { color: var(--accent-2); border-color: rgba(34, 211, 238, 0.6); }
 
 .palette-grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 7px; }
 .swatch {

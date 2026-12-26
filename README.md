@@ -6,10 +6,10 @@ Open `index.html` in any modern browser — no build step, no server required.
 
 ## Features
 
-- **Five motion fields**: Flow, Vortex, Waves, Curl and Ripple (interfering wave sources).
+- **Six motion fields**: Flow, Vortex, Waves, Curl, Ripple (interfering wave sources) and Galaxy (spiral arms with inward pull).
 - **Symmetry**: Off, Mirror, Quad and 6-fold Kaleidoscope.
 - **Colour modes**: Palette, Spectrum and Duotone, across ten hand-tuned palettes.
-- **Curated presets**: Drift, Storm, Solar, Etch, Meadow, Aurora, Prism, Bloom and Acid.
+- **Curated presets**: Drift, Storm, Solar, Etch, Meadow, Aurora, Prism, Bloom, Acid and Nova.
 - **Saved looks**: save the current settings as a reusable chip in the browser (`+ Save look`); right-click a saved chip to remove it.
 - **Shuffle**: one click (or `X`) rolls a curated combination of field, palette, symmetry and motion settings.
 - **Reproducible seeds**: type any seed to recreate an exact artwork; the full configuration is mirrored into the URL hash for sharing.
@@ -26,6 +26,7 @@ Open `index.html` in any modern browser — no build step, no server required.
 | --- | --- |
 | `Space` | Play / pause |
 | `R` | New random seed |
+| `[` / `]` | Previous / next seed |
 | `X` | Shuffle parameters |
 | `C` | Capture still |
 | `S` | Export PNG |

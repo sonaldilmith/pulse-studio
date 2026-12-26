@@ -58,7 +58,10 @@
 
     <div class="panel-body" id="panel-body">
       <section class="group">
-        <label class="group-title">Presets</label>
+        <div class="group-head">
+          <label class="group-title">Presets</label>
+          <button id="btn-save-look" class="link-btn" title="Save the current settings as a look">+ Save look</button>
+        </div>
         <div class="preset-row" id="preset-row"></div>
       </section>
 
@@ -92,12 +95,13 @@
         </div>
         <div class="slider-row">
           <div class="slider-meta"><span>Field</span></div>
-          <div class="segmented five" id="field-mode">
+          <div class="segmented six" id="field-mode">
             <button data-mode="0" class="active">Flow</button>
             <button data-mode="1">Vortex</button>
             <button data-mode="2">Waves</button>
             <button data-mode="3">Curl</button>
             <button data-mode="4">Ripple</button>
+            <button data-mode="5">Galaxy</button>
           </div>
         </div>
       </div>
@@ -152,7 +156,9 @@
       <div class="seed-row">
         <label class="group-title" for="inp-seed">Seed</label>
         <div class="seed-controls">
+          <button id="btn-seed-prev" class="ghost-btn step" aria-label="Previous seed" title="Previous seed ([)">‹</button>
           <input type="number" id="inp-seed" min="0" max="999999" step="1" inputmode="numeric" spellcheck="false" />
+          <button id="btn-seed-next" class="ghost-btn step" aria-label="Next seed" title="Next seed (])">›</button>
           <button id="btn-seed-random" class="ghost-btn" title="Random seed (R)">Random</button>
         </div>
       </div>
