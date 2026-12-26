@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>PULSE — Generative Art Studio</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
+<link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <canvas id="stage"></canvas>
+
+  <header class="topbar">
+    <div class="brand">
+      <span class="brand-mark" aria-hidden="true"></span>
+      <div class="brand-text">
+        <strong>PULSE</strong>
+        <span>generative art studio</span>
+      </div>
+    </div>
+    <div class="topbar-actions">
+      <button id="btn-play" class="icon-btn" title="Play / Pause (Space)" aria-label="Play or pause">
+        <svg viewBox="0 0 24 24" class="ico"><path d="M8 5v14l11-7z"/></svg>
+      </button>
+      <button id="btn-reseed" class="icon-btn" title="New seed (R)" aria-label="New seed">
+        <svg viewBox="0 0 24 24" class="ico"><path d="M12 5V1L7 6l5 5V7a6 6 0 1 1-6 6H4a8 8 0 1 0 8-8z"/></svg>
+      </button>
+      <button id="btn-shuffle" class="icon-btn" title="Surprise me (X)" aria-label="Shuffle parameters">
+        <svg viewBox="0 0 24 24" class="ico"><rect x="4" y="4" width="16" height="16" rx="3.5"/><circle cx="9" cy="9" r="1.1" fill="currentColor" stroke="none"/><circle cx="15" cy="9" r="1.1" fill="currentColor" stroke="none"/><circle cx="9" cy="15" r="1.1" fill="currentColor" stroke="none"/><circle cx="15" cy="15" r="1.1" fill="currentColor" stroke="none"/></svg>
+      </button>
+      <button id="btn-capture" class="icon-btn" title="Capture still (C)" aria-label="Capture still">
+        <svg viewBox="0 0 24 24" class="ico"><path d="M4 8h3l1.5-2h7L17 8h3a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1z"/><circle cx="12" cy="13" r="3.2"/></svg>
+      </button>
+      <button id="btn-export" class="btn-primary" title="Export PNG (S)">
+        <svg viewBox="0 0 24 24" class="ico"><path d="M12 3v12m0 0l-4-4m4 4l4-4M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></svg>
+        <span>Export</span>
+      </button>
+    </div>
+  </header>
+
+  <aside class="panel" id="panel">
+    <div class="panel-head">
+      <h2>Parameters</h2>
+      <button id="btn-collapse" class="ghost-btn" aria-label="Collapse panel">−</button>
+    </div>
+
+    <div class="panel-body" id="panel-body">
+      <section class="group">
+        <label class="group-title">Presets</label>
+        <div class="preset-row" id="preset-row"></div>
+      </section>
+
+      <section class="group">
+        <label class="group-title">Palette</label>
+        <div class="palette-grid" id="palette-grid"></div>
+      </section>
+
+      <div class="tabs" id="panel-tabs" role="tablist" aria-label="Parameter groups">
+        <button data-tab="motion" class="active" role="tab" aria-selected="true">Motion</button>
+        <button data-tab="form" role="tab" aria-selected="false">Form</button>
+        <button data-tab="look" role="tab" aria-selected="false">Look</button>
+      </div>
+
+      <div class="tab-page" data-page="motion">
+        <div class="slider-row">
+          <div class="slider-meta"><span>Speed</span><output id="out-speed">1.20</output></div>
+          <input type="range" id="rng-speed" min="0.1" max="4" step="0.05" value="1.2" />
+        </div>
+        <div class="slider-row">
+          <div class="slider-meta"><span>Field scale</span><output id="out-scale">1.00</output></div>
+          <input type="range" id="rng-scale" min="0.2" max="4" step="0.05" value="1" />
+        </div>
+        <div class="slider-row">
+          <div class="slider-meta"><span>Turbulence</span><output id="out-turb">0.50</output></div>
+          <input type="range" id="rng-turb" min="0" max="2" step="0.05" value="0.5" />
+        </div>
+        <div class="slider-row">
+          <div class="slider-meta"><span>Mouse push</span><output id="out-push">0.60</output></div>
+          <input type="range" id="rng-push" min="0" max="1" step="0.05" value="0.6" />
+        </div>
+        <div class="slider-row">
+          <div class="slider-meta"><span>Field</span></div>
+          <div class="segmented five" id="field-mode">
+            <button data-mode="0" class="active">Flow</button>
+            <button data-mode="1">Vortex</button>
+            <button data-mode="2">Waves</button>
+            <button data-mode="3">Curl</button>
+            <button data-mode="4">Ripple</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="tab-page" data-page="form" hidden>
+        <div class="slider-row">
+          <div class="slider-meta"><span>Count</span><output id="out-count">900</output></div>
+          <input type="range" id="rng-count" min="100" max="4000" step="50" value="900" />
+        </div>
+        <div class="slider-row">
+          <div class="slider-meta"><span>Trail fade</span><output id="out-fade">0.06</output></div>
+          <input type="range" id="rng-fade" min="0.01" max="0.3" step="0.005" value="0.06" />
+        </div>
+        <div class="slider-row">
+          <div class="slider-meta"><span>Lifetime</span><output id="out-life">260</output></div>
+          <input type="range" id="rng-life" min="40" max="900" step="10" value="260" />
+        </div>
+        <div class="slider-row">
+          <div class="slider-meta"><span>Symmetry</span></div>
+          <div class="segmented four" id="symmetry-mode">
+            <button data-mode="0" class="active">Off</button>
+            <button data-mode="1">Mirror</button>
+            <button data-mode="2">Quad</button>
+            <button data-mode="3">Kaleido</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="tab-page" data-page="look" hidden>
+        <div class="slider-row">
+          <div class="slider-meta"><span>Colour mode</span></div>
+          <div class="segmented" id="color-mode">
+            <button data-mode="0" class="active">Palette</button>
+            <button data-mode="1">Spectrum</button>
+            <button data-mode="2">Duotone</button>
+          </div>
+        </div>
+        <div class="slider-row">
+          <div class="slider-meta"><span>Line width</span><output id="out-width">1.30</output></div>
+          <input type="range" id="rng-width" min="0.4" max="5" step="0.1" value="1.3" />
+        </div>
+        <div class="slider-row">
+          <div class="slider-meta"><span>Glow</span><output id="out-glow">0.55</output></div>
+          <input type="range" id="rng-glow" min="0" max="1" step="0.05" value="0.55" />
+        </div>
+        <div class="slider-row">
+          <div class="slider-meta"><span>Grain</span><output id="out-grain">0.35</output></div>
+          <input type="range" id="rng-grain" min="0" max="1" step="0.05" value="0.35" />
+        </div>
+      </div>
+
+      <div class="seed-row">
+        <label class="group-title" for="inp-seed">Seed</label>
+        <div class="seed-controls">
+          <input type="number" id="inp-seed" min="0" max="999999" step="1" inputmode="numeric" spellcheck="false" />
+          <button id="btn-seed-random" class="ghost-btn" title="Random seed (R)">Random</button>
+        </div>
+      </div>
+
+      <button id="btn-reset" class="ghost-btn wide">Reset to defaults</button>
+    </div>
+  </aside>
+
+  <div class="gallery" id="gallery" aria-label="Captured stills"></div>
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <footer class="statusbar">
+    <span id="fps">60 fps</span>
+    <span class="dot">·</span>
+    <span id="status-seed">seed 0000</span>
+    <span class="dot">·</span>
+    <span class="hint">Space play · R reseed · X shuffle · C capture · S export · H hide UI</span>
+  </footer>
+
+  <script src="app.js"></script>
+</body>
+</html>

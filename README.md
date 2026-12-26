@@ -1,0 +1,33 @@
+# PULSE — Generative Art Studio
+
+A zero-dependency, real-time generative art studio that runs entirely in the browser. PULSE drives hundreds to thousands of particles through animated noise fields and paints their trails onto a full-screen canvas with glow, grain, symmetry and curated colour palettes.
+
+Open `index.html` in any modern browser — no build step, no server required.
+
+## Features
+
+- **Five motion fields**: Flow, Vortex, Waves, Curl and Ripple (interfering wave sources).
+- **Symmetry**: Off, Mirror, Quad and 6-fold Kaleidoscope.
+- **Colour modes**: Palette, Spectrum and Duotone, across six hand-tuned palettes.
+- **Curated presets**: Drift, Storm, Solar, Etch, Meadow, Aurora and Prism.
+- **Shuffle**: one click (or `X`) rolls a curated combination of field, palette, symmetry and motion settings.
+- **Reproducible seeds**: type any seed to recreate an exact artwork; the full configuration is mirrored into the URL hash for sharing.
+- **Stills & export**: capture stills into the on-screen gallery, export PNG, and hide the UI for a clean view.
+- **Pointer interaction**: move the cursor to push particles around.
+
+## Controls
+
+| Input | Action |
+| --- | --- |
+| `Space` | Play / pause |
+| `R` | New random seed |
+| `X` | Shuffle parameters |
+| `C` | Capture still |
+| `S` | Export PNG |
+| `H` | Hide / show UI |
+
+## Files
+
+- `index.html` — layout and controls
+- `styles.css` — studio UI styling
+- `app.js` — noise, particle simulation, renderer and UI wiring

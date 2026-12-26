@@ -1,0 +1,772 @@
+/* PULSE — Generative Art Studio
+   Flow-field particle renderer. No dependencies. */
+
+(() => {
+  'use strict';
+
+  /* ---------------------------------- utils --------------------------------- */
+  const TAU = Math.PI * 2;
+  const $ = (id) => document.getElementById(id);
+
+  function mulberry32(a) {
+    return function () {
+      a |= 0; a = (a + 0x6D2B79F5) | 0;
+      let t = Math.imul(a ^ (a >>> 15), 1 | a);
+      t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+  }
+
+  const fade = (t) => t * t * t * (t * (t * 6 - 15) + 10);
+
+  function makeNoise(seed) {
+    const rnd = mulberry32(seed);
+    const perm = new Uint8Array(256);
+    for (let i = 0; i < 256; i++) perm[i] = i;
+    for (let i = 255; i > 0; i--) {
+      const j = (rnd() * (i + 1)) | 0;
+      const t = perm[i]; perm[i] = perm[j]; perm[j] = t;
+    }
+    const p = new Uint8Array(512);
+    for (let i = 0; i < 512; i++) p[i] = perm[i & 255];
+
+    const hash = (x, y, z) => p[(p[(p[x & 255] + (y & 255)) & 255] + (z & 255)) & 255] / 255;
+
+    return function noise3(x, y, z) {
+      const xi = Math.floor(x), yi = Math.floor(y), zi = Math.floor(z);
+      const xf = x - xi, yf = y - yi, zf = z - zi;
+      const u = fade(xf), v = fade(yf), w = fade(zf);
+
+      const n000 = hash(xi, yi, zi), n100 = hash(xi + 1, yi, zi);
+      const n010 = hash(xi, yi + 1, zi), n110 = hash(xi + 1, yi + 1, zi);
+      const n001 = hash(xi, yi, zi + 1), n101 = hash(xi + 1, yi, zi + 1);
+      const n011 = hash(xi, yi + 1, zi + 1), n111 = hash(xi + 1, yi + 1, zi + 1);
+
+      const x00 = n000 + (n100 - n000) * u;
+      const x10 = n010 + (n110 - n010) * u;
+      const x01 = n001 + (n101 - n001) * u;
+      const x11 = n011 + (n111 - n011) * u;
+      const y0 = x00 + (x10 - x00) * v;
+      const y1 = x01 + (x11 - x01) * v;
+      return y0 + (y1 - y0) * w;
+    };
+  }
+
+  /* -------------------------------- palettes -------------------------------- */
+  const PALETTES = [
+    { name: 'Nebula', bg: '#07070c', colors: ['#7c5cff', '#22d3ee', '#ff4d9d', '#ffd166', '#5ee7a0'] },
+    { name: 'Ember',  bg: '#0b0605', colors: ['#ff6b1a', '#ff2d55', '#ffb703', '#ffe066', '#9d4edd'] },
+    { name: 'Glacier',bg: '#04080d', colors: ['#a8e6ff', '#3b82f6', '#e2f7ff', '#6ee7f9', '#c084fc'] },
+    { name: 'Moss',   bg: '#050a06', colors: ['#5ee7a0', '#a3e635', '#14b8a6', '#fde68a', '#38bdf8'] },
+    { name: 'Mono',   bg: '#0a0a0a', colors: ['#ffffff', '#b0b0b0', '#7c7c7c', '#e5e5e5', '#4a4a4a'] },
+    { name: 'Candy',  bg: '#0a0610', colors: ['#ff85c0', '#b37feb', '#69c0ff', '#ffd666', '#95de64'] },
+  ];
+
+  /* --------------------------------- config --------------------------------- */
+  const DEFAULTS = {
+    palette: 0, speed: 1.2, scale: 1.0, turb: 0.5, push: 0.6,
+    count: 900, fadeAmt: 0.06, life: 260, width: 1.3, glow: 0.55,
+    grain: 0.35, colorMode: 0, field: 0, symmetry: 0,
+  };
+
+  const PRESETS = [
+    { name: 'Drift',   ...DEFAULTS },
+    { name: 'Storm',   ...DEFAULTS, palette: 1, speed: 2.6, scale: 1.8, turb: 1.2, push: 0.9, count: 1400, fadeAmt: 0.03,  life: 180, width: 0.9, glow: 0.35, field: 1 },
+    { name: 'Solar',   ...DEFAULTS, palette: 2, speed: 0.8, scale: 0.7, turb: 0.3, push: 0.4, count: 1500, fadeAmt: 0.02,  life: 520, width: 1.6, glow: 0.85, field: 3, symmetry: 3 },
+    { name: 'Etch',    ...DEFAULTS, palette: 4, speed: 1.5, scale: 1.4, turb: 0.9, push: 0.5, count: 600,  fadeAmt: 0.012, life: 420, width: 0.8, glow: 0.1, symmetry: 1 },
+    { name: 'Meadow',  ...DEFAULTS, palette: 3, speed: 1.0, scale: 1.1, turb: 0.45, push: 0.5, count: 1100, fadeAmt: 0.045, life: 300, width: 1.2, glow: 0.45, field: 2, symmetry: 2 },
+    { name: 'Aurora',  ...DEFAULTS, palette: 2, speed: 1.0, scale: 0.9, turb: 0.8, push: 0.5, count: 1600, fadeAmt: 0.025, life: 360, width: 1.1, glow: 0.85, field: 3 },
+    { name: 'Prism',   ...DEFAULTS, palette: 5, speed: 1.3, scale: 1.2, turb: 0.55, push: 0.6, count: 1200, fadeAmt: 0.04, life: 280, width: 1.0, glow: 0.5, field: 4, symmetry: 2, colorMode: 1 },
+  ];
+
+  const FIELD_NAMES = ['Flow', 'Vortex', 'Waves', 'Curl', 'Ripple'];
+  const FIELD_COUNT = FIELD_NAMES.length;
+
+  /* cos/sin for 60° kaleidoscope rotations */
+  const KALEIDO = [];
+  for (let k = 0; k < 6; k++) KALEIDO.push([Math.cos(k * TAU / 6), Math.sin(k * TAU / 6)]);
+
+  const state = { ...DEFAULTS, seed: 1337, paused: false, time: 0 };
+  const pointer = { x: -9999, y: -9999, active: false };
+
+  /* grain tile + vignette, built once */
+  const grainCanvas = document.createElement('canvas');
+  grainCanvas.width = grainCanvas.height = 128;
+  (() => {
+    const g = grainCanvas.getContext('2d');
+    const img = g.createImageData(128, 128);
+    for (let i = 0; i < img.data.length; i += 4) {
+      const v = 90 + Math.random() * 165;
+      img.data[i] = img.data[i + 1] = img.data[i + 2] = v;
+      img.data[i + 3] = 255;
+    }
+    g.putImageData(img, 0, 0);
+  })();
+  let grainPattern = null;
+
+  /* ---------------------------------- engine -------------------------------- */
+  const canvas = $('stage');
+  const ctx = canvas.getContext('2d');
+
+  let W = 0, H = 0, DPR = 1;
+  let noise = makeNoise(state.seed);
+  let particles = [];
+  let rnd = mulberry32(state.seed);
+
+  function resize() {
+    DPR = Math.min(window.devicePixelRatio || 1, 2);
+    W = canvas.clientWidth;
+    H = canvas.clientHeight;
+    canvas.width = Math.floor(W * DPR);
+    canvas.height = Math.floor(H * DPR);
+    ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+    clearCanvas();
+    spawnAll();
+  }
+
+  function clearCanvas() {
+    ctx.globalCompositeOperation = 'source-over';
+    ctx.fillStyle = PALETTES[state.palette].bg;
+    ctx.fillRect(0, 0, W, H);
+  }
+
+  function buildBuckets(pal) {
+    const mode = state.colorMode;
+    if (mode === 0) {
+      return { buckets: pal.colors.map(() => new Path2D()), colors: pal.colors };
+    }
+    if (mode === 1) {
+      const colors = [];
+      for (let i = 0; i < 24; i++) colors.push(`hsl(${i * 15} 92% 62%)`);
+      return { buckets: colors.map(() => new Path2D()), colors };
+    }
+    return {
+      buckets: [new Path2D(), new Path2D()],
+      colors: [pal.colors[0], pal.colors[2]],
+    };
+  }
+
+  function bucketIndex(p) {
+    const mode = state.colorMode;
+    if (mode === 0) return p.color;
+    if (mode === 1) {
+      const h = ((p.angle / TAU) % 1 + 1) % 1;
+      return (h * 24) | 0;
+    }
+    return p.color & 1;
+  }
+
+  function makeParticle() {
+    const angle = rnd() * TAU;
+    return {
+      x: rnd() * W,
+      y: rnd() * H,
+      px: 0, py: 0,
+      speed: 0.6 + rnd() * 0.9,
+      age: (rnd() * state.life) | 0,
+      life: state.life * (0.6 + rnd() * 0.9),
+      color: (rnd() * PALETTES[state.palette].colors.length) | 0,
+      angle,
+    };
+  }
+
+  function spawnAll() {
+    rnd = mulberry32(state.seed);
+    particles = new Array(state.count);
+    for (let i = 0; i < state.count; i++) particles[i] = makeParticle();
+  }
+
+  function resyncColors() {
+    const n = PALETTES[state.palette].colors.length;
+    for (const p of particles) p.color = (p.color + 1) % n;
+  }
+
+  /* Add one particle segment, replicating it according to the symmetry mode. */
+  function addSegment(path, x0, y0, x1, y1) {
+    path.moveTo(x0, y0);
+    path.lineTo(x1, y1);
+    const sym = state.symmetry;
+    if (sym === 1) {
+      path.moveTo(W - x0, y0); path.lineTo(W - x1, y1);
+    } else if (sym === 2) {
+      path.moveTo(W - x0, y0); path.lineTo(W - x1, y1);
+      path.moveTo(x0, H - y0); path.lineTo(x1, H - y1);
+      path.moveTo(W - x0, H - y0); path.lineTo(W - x1, H - y1);
+    } else if (sym === 3) {
+      const cx = W * 0.5, cy = H * 0.5;
+      const ax = x0 - cx, ay = y0 - cy, bx = x1 - cx, by = y1 - cy;
+      for (let k = 1; k < 6; k++) {
+        const c = KALEIDO[k][0], s = KALEIDO[k][1];
+        path.moveTo(cx + ax * c - ay * s, cy + ax * s + ay * c);
+        path.lineTo(cx + bx * c - by * s, cy + bx * s + by * c);
+      }
+    }
+  }
+
+  let bgKey = '', bgFill = '';
+
+  function step() {
+    const { speed, scale, turb, fadeAmt, width, glow } = state;
+    const pal = PALETTES[state.palette];
+
+    // Trail fade (colour string cached per palette/fade pair)
+    const key = pal.bg + fadeAmt;
+    if (key !== bgKey) { bgKey = key; bgFill = hexToRgba(pal.bg, fadeAmt); }
+    ctx.globalCompositeOperation = 'source-over';
+    ctx.fillStyle = bgFill;
+    ctx.fillRect(0, 0, W, H);
+
+    state.time += 0.0016 * speed * 60 * 0.016;
+
+    const { buckets, colors: bucketColors } = buildBuckets(pal);
+    const scaleFactor = scale / 420;
+    const t = state.time;
+    const field = state.field;
+    const cx = W * 0.5, cy = H * 0.5;
+
+    for (let i = 0; i < particles.length; i++) {
+      const p = particles[i];
+
+      const nx = p.x * scaleFactor;
+      const ny = p.y * scaleFactor;
+      let ang;
+
+      if (field === 1) {
+        // Vortex: tangential swirl around the centre, wobbling with the noise field
+        const dx = p.x - cx, dy = p.y - cy;
+        const n1 = noise(nx, ny, t);
+        ang = Math.atan2(dy, dx) + Math.PI * 0.5 + (n1 - 0.5) * TAU * turb * 0.6;
+      } else if (field === 2) {
+        // Waves: interfering sine bands rolling through the canvas
+        const n1 = noise(nx, ny, t);
+        ang = Math.sin(p.y * scaleFactor * 2.1 + t * 9 + n1 * TAU) * Math.PI
+            + Math.cos(p.x * scaleFactor * 1.7 - t * 6) * Math.PI * 0.5 * (0.4 + turb);
+      } else if (field === 3) {
+        // Curl: divergence-free field from the gradient of the noise potential
+        const e = 0.06;
+        const a = noise(nx + e, ny, t) - noise(nx - e, ny, t);
+        const b = noise(nx, ny + e, t) - noise(nx, ny - e, t);
+        ang = Math.atan2(a, -b) + (noise(nx + 9.1, ny + 3.3, t) - 0.5) * turb;
+      } else if (field === 4) {
+        // Ripple: two drifting sources whose concentric waves interfere
+        const ox = Math.cos(t * 0.9) * W * 0.22, oy = Math.sin(t * 1.1) * H * 0.22;
+        const dx1 = p.x - (cx + ox), dy1 = p.y - (cy + oy);
+        const dx2 = p.x - (cx - ox), dy2 = p.y - (cy - oy);
+        const r1 = Math.sqrt(dx1 * dx1 + dy1 * dy1) * scaleFactor;
+        const r2 = Math.sqrt(dx2 * dx2 + dy2 * dy2) * scaleFactor;
+        const wave = Math.sin(r1 * 16 - t * 8) + Math.sin(r2 * 16 + t * 6);
+        const n1 = noise(nx, ny, t);
+        ang = Math.atan2(dy1, dx1) + Math.PI * 0.5
+            + wave * Math.PI * 0.35 * (0.3 + turb)
+            + (n1 - 0.5) * turb * 1.2;
+      } else {
+        // Flow: classic animated Perlin-style flow field
+        const n1 = noise(nx, ny, t);
+        const n2 = noise(nx + 42.1, ny - 17.3, t + 9.2);
+        ang = (n1 * 2 - 1) * TAU * (0.6 + turb) + (n2 - 0.5) * turb * TAU;
+      }
+
+      // Pointer force: gently pushes particles away from the cursor.
+      if (pointer.active && state.push > 0.01) {
+        const dx = p.x - pointer.x;
+        const dy = p.y - pointer.y;
+        const d2 = dx * dx + dy * dy;
+        const R = 170;
+        if (d2 < R * R && d2 > 0.5) {
+          const d = Math.sqrt(d2);
+          const f = (1 - d / R) * state.push * 2.4;
+          p.x += (dx / d) * f;
+          p.y += (dy / d) * f;
+        }
+      }
+
+      p.angle = ang;
+
+      p.px = p.x;
+      p.py = p.y;
+      p.x += Math.cos(ang) * p.speed * speed * 1.35;
+      p.y += Math.sin(ang) * p.speed * speed * 1.35;
+
+      p.age++;
+
+      addSegment(buckets[bucketIndex(p)], p.px, p.py, p.x, p.y);
+
+      // Respawning at edges with a fresh identity
+      if (p.age > p.life || p.x < -20 || p.x > W + 20 || p.y < -20 || p.y > H + 20) {
+        const fresh = makeParticle();
+        fresh.age = 0;
+        particles[i] = fresh;
+      }
+    }
+
+    ctx.globalCompositeOperation = 'lighter';
+    ctx.lineCap = 'round';
+    ctx.lineJoin = 'round';
+    ctx.lineWidth = width;
+
+    // Glow without shadowBlur: a wide, faint pass underneath a crisp pass.
+    for (let c = 0; c < buckets.length; c++) {
+      ctx.strokeStyle = bucketColors[c];
+      if (glow > 0.02) {
+        ctx.lineWidth = width * 4.5;
+        ctx.globalAlpha = 0.045 * glow;
+        ctx.stroke(buckets[c]);
+        ctx.lineWidth = width * 2.2;
+        ctx.globalAlpha = 0.11 * glow;
+        ctx.stroke(buckets[c]);
+        ctx.lineWidth = width;
+      }
+      ctx.globalAlpha = 0.85;
+      ctx.stroke(buckets[c]);
+    }
+    ctx.globalAlpha = 1;
+    ctx.globalCompositeOperation = 'source-over';
+
+    applyFilm();
+  }
+
+  /* Grain + vignette: baked into a single cached overlay canvas and blitted
+     once per frame, so the expensive gradient/pattern/composite work is not
+     repeated at 60 fps. */
+  const filmCanvas = document.createElement('canvas');
+  let filmKey = '';
+
+  function ensureFilm() {
+    const g = state.grain;
+    const key = `${W}x${H}:${g.toFixed(2)}`;
+    if (key === filmKey) return;
+    filmKey = key;
+    filmCanvas.width = Math.max(1, Math.floor(W));
+    filmCanvas.height = Math.max(1, Math.floor(H));
+    const f = filmCanvas.getContext('2d');
+
+    const vg = f.createRadialGradient(W / 2, H / 2, Math.min(W, H) * 0.28, W / 2, H / 2, Math.max(W, H) * 0.78);
+    vg.addColorStop(0, 'rgba(0,0,0,0)');
+    vg.addColorStop(1, `rgba(0,0,0,${0.55 * g})`);
+    f.fillStyle = vg;
+    f.fillRect(0, 0, W, H);
+
+    if (!grainPattern) grainPattern = f.createPattern(grainCanvas, 'repeat');
+    f.globalAlpha = 0.05 * g;
+    f.globalCompositeOperation = 'overlay';
+    f.fillStyle = grainPattern;
+    f.fillRect(0, 0, W, H);
+    f.globalAlpha = 1;
+    f.globalCompositeOperation = 'source-over';
+  }
+
+  function applyFilm() {
+    if (state.grain <= 0.005) return;
+    ensureFilm();
+    ctx.globalCompositeOperation = 'source-over';
+    ctx.drawImage(filmCanvas, 0, 0, W, H);
+  }
+
+  function hexToRgba(hex, a) {
+    const h = hex.replace('#', '');
+    const v = h.length === 3 ? h.split('').map((c) => c + c).join('') : h;
+    const num = parseInt(v, 16);
+    const r = (num >> 16) & 255, g = (num >> 8) & 255, b = num & 255;
+    return `rgba(${r},${g},${b},${a})`;
+  }
+
+  /* ---------------------------------- loop ---------------------------------- */
+  let last = performance.now();
+  let fpsAccum = 0, fpsFrames = 0, fpsTimer = 0;
+
+  function frame(now) {
+    const dt = Math.min(now - last, 64);
+    last = now;
+
+    if (!state.paused) step();
+
+    fpsAccum += dt; fpsFrames++;
+    fpsTimer += dt;
+    if (fpsTimer > 500) {
+      $('fps').textContent = `${Math.round(1000 / (fpsAccum / fpsFrames))} fps`;
+      fpsAccum = 0; fpsFrames = 0; fpsTimer = 0;
+    }
+
+    requestAnimationFrame(frame);
+  }
+
+  /* ---------------------------------- UI ------------------------------------ */
+  function buildPalettes() {
+    const grid = $('palette-grid');
+    grid.innerHTML = '';
+    PALETTES.forEach((p, i) => {
+      const el = document.createElement('button');
+      el.className = 'swatch' + (i === state.palette ? ' active' : '');
+      el.title = p.name;
+      el.style.background = `linear-gradient(135deg, ${p.colors[0]}, ${p.colors[2]}, ${p.colors[4]})`;
+      el.addEventListener('click', () => {
+        state.palette = i;
+        document.querySelectorAll('.swatch').forEach((s, k) => s.classList.toggle('active', k === i));
+        clearPresetSelection();
+        resyncColors();
+        clearCanvas();
+        scheduleHash();
+      });
+      grid.appendChild(el);
+    });
+  }
+
+  function buildPresets() {
+    const row = $('preset-row');
+    row.innerHTML = '';
+    PRESETS.forEach((preset, i) => {
+      const btn = document.createElement('button');
+      btn.className = 'preset-chip' + (i === 0 ? ' active' : '');
+      btn.textContent = preset.name;
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.preset-chip').forEach((c, k) => c.classList.toggle('active', k === i));
+        applyPreset(preset);
+      });
+      row.appendChild(btn);
+    });
+  }
+
+  function applyPreset(preset) {
+    const { name, ...values } = preset;
+    Object.assign(state, values);
+    syncSegments();
+    refreshers.forEach((r) => r());
+    document.querySelectorAll('.swatch').forEach((s, k) => s.classList.toggle('active', k === state.palette));
+    syncParticlePool();
+    resyncColors();
+    clearCanvas();
+    scheduleHash();
+  }
+
+  function clearPresetSelection() {
+    document.querySelectorAll('.preset-chip').forEach((c) => c.classList.remove('active'));
+  }
+
+  function setActivePreset(index) {
+    document.querySelectorAll('.preset-chip').forEach((c, k) => c.classList.toggle('active', k === index));
+  }
+
+  function syncSegments() {
+    [['color-mode', 'colorMode'], ['field-mode', 'field'], ['symmetry-mode', 'symmetry']].forEach(([id, key]) => {
+      document.querySelectorAll(`#${id} button`).forEach((b) => {
+        b.classList.toggle('active', parseInt(b.dataset.mode, 10) === state[key]);
+      });
+    });
+  }
+
+  function syncParticlePool() {
+    if (particles.length < state.count) {
+      while (particles.length < state.count) particles.push(makeParticle());
+    } else {
+      particles.length = state.count | 0;
+    }
+  }
+
+  function bindSlider(id, outId, key, fmt, after) {
+    const input = $(id), out = $(outId);
+    const refresh = () => {
+      out.textContent = fmt(state[key]);
+      input.value = state[key];
+    };
+    input.addEventListener('input', () => {
+      state[key] = parseFloat(input.value);
+      out.textContent = fmt(state[key]);
+      clearPresetSelection();
+      if (after) after();
+      scheduleHash();
+    });
+    refresh();
+    return refresh;
+  }
+
+  const refreshers = [];
+  function bindAllSliders() {
+    refreshers.push(bindSlider('rng-speed', 'out-speed', 'speed', (v) => v.toFixed(2)));
+    refreshers.push(bindSlider('rng-scale', 'out-scale', 'scale', (v) => v.toFixed(2)));
+    refreshers.push(bindSlider('rng-turb', 'out-turb', 'turb', (v) => v.toFixed(2)));
+    refreshers.push(bindSlider('rng-push', 'out-push', 'push', (v) => v.toFixed(2)));
+    refreshers.push(bindSlider('rng-count', 'out-count', 'count', (v) => String(v | 0), syncParticlePool));
+    refreshers.push(bindSlider('rng-fade', 'out-fade', 'fadeAmt', (v) => v.toFixed(3)));
+    refreshers.push(bindSlider('rng-life', 'out-life', 'life', (v) => String(v | 0), () => {
+      for (const p of particles) p.life = state.life * (0.6 + Math.random() * 0.9);
+    }));
+    refreshers.push(bindSlider('rng-width', 'out-width', 'width', (v) => v.toFixed(2)));
+    refreshers.push(bindSlider('rng-glow', 'out-glow', 'glow', (v) => v.toFixed(2)));
+    refreshers.push(bindSlider('rng-grain', 'out-grain', 'grain', (v) => v.toFixed(2)));
+  }
+
+  function bindSegmented(id, key) {
+    const wrap = $(id);
+    if (!wrap) return;
+    wrap.querySelectorAll('button').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        state[key] = parseInt(btn.dataset.mode, 10);
+        clearPresetSelection();
+        syncSegments();
+        clearCanvas();
+        scheduleHash();
+      });
+    });
+  }
+
+  function bindColorModes() {
+    bindSegmented('color-mode', 'colorMode');
+    bindSegmented('field-mode', 'field');
+    bindSegmented('symmetry-mode', 'symmetry');
+  }
+
+  function bindTabs() {
+    const tabs = $('panel-tabs');
+    const buttons = tabs.querySelectorAll('button');
+    buttons.forEach((btn) => {
+      btn.addEventListener('click', () => {
+        buttons.forEach((b) => {
+          const on = b === btn;
+          b.classList.toggle('active', on);
+          b.setAttribute('aria-selected', on ? 'true' : 'false');
+        });
+        document.querySelectorAll('.tab-page').forEach((page) => {
+          page.hidden = page.dataset.page !== btn.dataset.tab;
+        });
+      });
+    });
+  }
+
+  function updateSeedLabel() {
+    $('status-seed').textContent = `seed ${String(state.seed).padStart(4, '0')}`;
+    const input = $('inp-seed');
+    if (input && document.activeElement !== input) input.value = state.seed;
+  }
+
+  function setSeed(value) {
+    state.seed = Math.max(0, Math.min(999999, Math.floor(value) || 0));
+    noise = makeNoise(state.seed);
+    clearCanvas();
+    spawnAll();
+    updateSeedLabel();
+    scheduleHash();
+  }
+
+  function reseed() {
+    setSeed((Math.random() * 900000) | 0);
+  }
+
+  let lastShuffle = { palette: -1, field: -1 };
+
+  function shuffle() {
+    const pick = (arr) => arr[(Math.random() * arr.length) | 0];
+    const range = (a, b) => a + Math.random() * (b - a);
+    let palette = (Math.random() * PALETTES.length) | 0;
+    let field = (Math.random() * FIELD_COUNT) | 0;
+    if (palette === lastShuffle.palette) palette = (palette + 1) % PALETTES.length;
+    if (field === lastShuffle.field) field = (field + 1) % FIELD_COUNT;
+    lastShuffle = { palette, field };
+
+    state.palette = palette;
+    state.field = field;
+    state.symmetry = pick([0, 1, 2, 2, 3]);
+    state.colorMode = pick([0, 0, 0, 1, 2]);
+    state.speed = +range(0.6, 2.2).toFixed(2);
+    state.scale = +range(0.6, 1.8).toFixed(2);
+    state.turb = +range(0.25, 1.1).toFixed(2);
+    state.push = +range(0.3, 0.9).toFixed(2);
+    state.count = pick([600, 800, 1000, 1200, 1500, 1800]);
+    state.fadeAmt = +range(0.015, 0.08).toFixed(3);
+    state.life = pick([180, 240, 300, 380, 480]);
+    state.width = +range(0.8, 1.8).toFixed(2);
+    state.glow = +range(0.25, 0.9).toFixed(2);
+    state.grain = +range(0.15, 0.5).toFixed(2);
+
+    syncSegments();
+    refreshers.forEach((r) => r());
+    document.querySelectorAll('.swatch').forEach((s, k) => s.classList.toggle('active', k === palette));
+    clearPresetSelection();
+    setSeed((Math.random() * 900000) | 0);
+    toast(`Shuffled · ${PALETTES[palette].name} · ${FIELD_NAMES[field]}`);
+  }
+
+  function downloadURL(url, filename) {
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = filename;
+    a.click();
+  }
+
+  function exportPNG() {
+    canvas.toBlob((blob) => {
+      if (!blob) return;
+      const url = URL.createObjectURL(blob);
+      downloadURL(url, `pulse-${state.seed}.png`);
+      setTimeout(() => URL.revokeObjectURL(url), 4000);
+    }, 'image/png');
+  }
+
+  /* -------------------------------- gallery -------------------------------- */
+  const captures = [];
+  let toastTimer = null;
+
+  function toast(msg) {
+    const el = $('toast');
+    el.textContent = msg;
+    el.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => el.classList.remove('show'), 1600);
+  }
+
+  function captureStill() {
+    const seed = state.seed;
+    canvas.toBlob((blob) => {
+      if (!blob) return;
+      const url = URL.createObjectURL(blob);
+
+      const tw = 150, th = Math.max(1, Math.round(tw * H / W));
+      const tc = document.createElement('canvas');
+      tc.width = tw; tc.height = th;
+      tc.getContext('2d').drawImage(canvas, 0, 0, tw, th);
+
+      captures.unshift({ url, thumb: tc.toDataURL('image/jpeg', 0.78), seed, name: `pulse-${seed}.png` });
+      if (captures.length > 10) URL.revokeObjectURL(captures.pop().url);
+      renderGallery();
+      toast(`Captured · seed ${seed}`);
+    }, 'image/png');
+  }
+
+  function renderGallery() {
+    const strip = $('gallery');
+    strip.innerHTML = '';
+    strip.classList.toggle('has-items', captures.length > 0);
+    captures.forEach((c, i) => {
+      const tile = document.createElement('div');
+      tile.className = 'shot';
+
+      const img = document.createElement('button');
+      img.className = 'shot-img';
+      img.title = `Save ${c.name}`;
+      img.setAttribute('aria-label', `Save ${c.name}`);
+      img.style.backgroundImage = `url(${c.thumb})`;
+      img.addEventListener('click', () => downloadURL(c.url, c.name));
+
+      const del = document.createElement('button');
+      del.className = 'shot-del';
+      del.textContent = '×';
+      del.setAttribute('aria-label', 'Remove still');
+      del.addEventListener('click', () => {
+        URL.revokeObjectURL(captures[i].url);
+        captures.splice(i, 1);
+        renderGallery();
+      });
+
+      tile.appendChild(img);
+      tile.appendChild(del);
+      strip.appendChild(tile);
+    });
+  }
+
+  /* ------------------------------ share state ------------------------------ */
+  const SHARE_KEYS = ['palette', 'speed', 'scale', 'turb', 'push', 'count', 'fadeAmt', 'life',
+    'width', 'glow', 'grain', 'colorMode', 'field', 'symmetry', 'seed'];
+
+  function syncHash() {
+    const out = {};
+    for (const k of SHARE_KEYS) out[k] = state[k];
+    try {
+      history.replaceState(null, '', '#' + encodeURIComponent(JSON.stringify(out)));
+    } catch (e) { /* file:// may refuse; ignore */ }
+  }
+
+  let hashTimer = null;
+  function scheduleHash() {
+    clearTimeout(hashTimer);
+    hashTimer = setTimeout(syncHash, 350);
+  }
+
+  const LIMITS = {
+    palette: [0, PALETTES.length - 1], speed: [0.1, 4], scale: [0.2, 4], turb: [0, 2], push: [0, 1],
+    count: [100, 4000], fadeAmt: [0.01, 0.3], life: [40, 900], width: [0.4, 5], glow: [0, 1],
+    grain: [0, 1], colorMode: [0, 2], field: [0, FIELD_COUNT - 1], symmetry: [0, 3], seed: [0, 999999],
+  };
+  const INT_KEYS = new Set(['palette', 'count', 'colorMode', 'field', 'symmetry', 'seed']);
+
+  function readHash() {
+    if (!location.hash || location.hash.length < 4) return;
+    try {
+      const obj = JSON.parse(decodeURIComponent(location.hash.slice(1)));
+      for (const k of SHARE_KEYS) {
+        const v = obj[k];
+        if (typeof v !== 'number' || !isFinite(v)) continue;
+        const [lo, hi] = LIMITS[k];
+        let val = Math.max(lo, Math.min(hi, v));
+        if (INT_KEYS.has(k)) val = Math.round(val);
+        state[k] = val;
+      }
+    } catch (e) { /* malformed hash: keep defaults */ }
+  }
+
+  function togglePlay() {
+    state.paused = !state.paused;
+    const ico = document.querySelector('#btn-play .ico');
+    ico.innerHTML = state.paused
+      ? '<path d="M8 5v14l11-7z"/>'
+      : '<path d="M6 5h4v14H6zM14 5h4v14h-4z"/>';
+  }
+
+  /* ---------------------------------- wire ---------------------------------- */
+  $('btn-play').addEventListener('click', togglePlay);
+  $('btn-reseed').addEventListener('click', reseed);
+  $('btn-shuffle').addEventListener('click', shuffle);
+  $('btn-capture').addEventListener('click', captureStill);
+  $('btn-export').addEventListener('click', exportPNG);
+  $('btn-seed-random').addEventListener('click', reseed);
+  $('inp-seed').addEventListener('change', (e) => setSeed(parseInt(e.target.value, 10)));
+  $('btn-collapse').addEventListener('click', () => {
+    const panel = $('panel');
+    panel.classList.toggle('collapsed');
+    $('btn-collapse').textContent = panel.classList.contains('collapsed') ? '+' : '−';
+  });
+  $('btn-reset').addEventListener('click', () => {
+    Object.assign(state, DEFAULTS);
+    refreshers.forEach((r) => r());
+    syncSegments();
+    document.querySelectorAll('.swatch').forEach((s, k) => s.classList.toggle('active', k === DEFAULTS.palette));
+    setActivePreset(0);
+    clearCanvas();
+    spawnAll();
+    scheduleHash();
+  });
+
+  window.addEventListener('keydown', (e) => {
+    if (e.target instanceof Element && e.target.matches('input, textarea')) return;
+    if (e.code === 'Space') { e.preventDefault(); togglePlay(); }
+    if (e.key === 'r' || e.key === 'R') reseed();
+    if (e.key === 'x' || e.key === 'X') shuffle();
+    if (e.key === 'c' || e.key === 'C') captureStill();
+    if (e.key === 's' || e.key === 'S') exportPNG();
+    if (e.key === 'h' || e.key === 'H') document.body.classList.toggle('ui-hidden');
+  });
+
+  canvas.addEventListener('pointermove', (e) => {
+    pointer.x = e.clientX; pointer.y = e.clientY; pointer.active = true;
+  });
+  canvas.addEventListener('pointerleave', () => { pointer.active = false; });
+  canvas.addEventListener('pointerdown', () => { pointer.active = true; });
+
+  let resizeT = null;
+  window.addEventListener('resize', () => {
+    clearTimeout(resizeT);
+    resizeT = setTimeout(resize, 120);
+  });
+
+  /* --------------------------------- launch --------------------------------- */
+  readHash();
+  noise = makeNoise(state.seed);
+  buildPresets();
+  buildPalettes();
+  bindAllSliders();
+  bindColorModes();
+  bindTabs();
+  syncSegments();
+  document.querySelectorAll('.swatch').forEach((s, k) => s.classList.toggle('active', k === state.palette));
+  updateSeedLabel();
+  resize();
+  requestAnimationFrame(frame);
+})();
