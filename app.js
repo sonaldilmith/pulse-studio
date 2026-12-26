@@ -1020,6 +1020,15 @@
   $('help-close').addEventListener('click', closeHelp);
   help.addEventListener('click', (e) => { if (e.target === help) closeHelp(); });
 
+  function toggleFullscreen() {
+    if (document.fullscreenElement) {
+      document.exitFullscreen().catch(() => {});
+    } else if (document.documentElement.requestFullscreen) {
+      document.documentElement.requestFullscreen().catch(() => toast('Fullscreen unavailable'));
+    }
+  }
+  $('btn-fullscreen').addEventListener('click', toggleFullscreen);
+
   /* ------------------------------ share state ------------------------------ */
   const SHARE_KEYS = ['palette', 'speed', 'scale', 'turb', 'push', 'count', 'fadeAmt', 'life',
     'width', 'glow', 'grain', 'depth', 'colorMode', 'field', 'symmetry', 'seed'];
@@ -1235,6 +1244,7 @@
     if (e.key === ']') stepSeed(1);
     if (e.key === 'x' || e.key === 'X') shuffle();
     if (e.key === 'c' || e.key === 'C') captureStill();
+    if (e.key === 'f' || e.key === 'F') toggleFullscreen();
     if (e.key === 's' || e.key === 'S') exportPNG();
     if (e.key === 'h' || e.key === 'H') document.body.classList.toggle('ui-hidden');
   });

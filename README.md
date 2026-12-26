@@ -36,6 +36,7 @@ Open `index.html` in any modern browser — no build step, no server required.
 | `X` | Shuffle parameters |
 | `C` | Capture still |
 | `S` | Export PNG |
+| `F` | Toggle fullscreen |
 | `H` | Hide / show UI |
 
 ## Files
