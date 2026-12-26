@@ -85,6 +85,13 @@ html, body {
   background: rgba(124, 92, 255, 0.16);
   border-color: rgba(124, 92, 255, 0.5);
 }
+.icon-btn:disabled {
+  opacity: 0.32;
+  cursor: default;
+  background: var(--panel);
+  border-color: var(--panel-border);
+  transform: none;
+}
 .icon-btn:active, .btn-primary:active { transform: scale(0.94); }
 
 .ico { width: 17px; height: 17px; fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; }
@@ -525,6 +532,7 @@ body.ui-hidden .gallery {
   #btn-export { padding: 0 10px; }
   .export-menu { right: -4px; }
   .palette-grid { grid-template-columns: repeat(10, 1fr); gap: 5px; }
+  #btn-undo, #btn-redo { display: none; }
   .panel-body { padding: 12px; gap: 12px; }
   .lightbox-card { max-height: 94vh; }
   #lightbox-img { max-height: calc(94vh - 108px); }

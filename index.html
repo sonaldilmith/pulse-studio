@@ -29,6 +29,12 @@
       </div>
     </div>
     <div class="topbar-actions">
+      <button id="btn-undo" class="icon-btn" title="Undo (Ctrl+Z)" aria-label="Undo" disabled>
+        <svg viewBox="0 0 24 24" class="ico"><path d="M9 14L4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 0 12h-4"/></svg>
+      </button>
+      <button id="btn-redo" class="icon-btn" title="Redo (Ctrl+Shift+Z)" aria-label="Redo" disabled>
+        <svg viewBox="0 0 24 24" class="ico"><path d="M15 14l5-5-5-5"/><path d="M20 9H10a6 6 0 0 0 0 12h4"/></svg>
+      </button>
       <button id="btn-play" class="icon-btn" title="Play / Pause (Space)" aria-label="Play or pause">
         <svg viewBox="0 0 24 24" class="ico"><path d="M8 5v14l11-7z"/></svg>
       </button>
@@ -211,6 +217,7 @@
       </div>
       <ul class="help-list">
         <li><kbd>Space</kbd><span>Play / pause</span></li>
+        <li><kbd>Ctrl</kbd><kbd>Z</kbd><span>Undo / redo (Shift)</span></li>
         <li><kbd>R</kbd><span>New random seed</span></li>
         <li><kbd>[</kbd><kbd>]</kbd><span>Previous / next seed</span></li>
         <li><kbd>X</kbd><span>Shuffle field, palette &amp; motion</span></li>

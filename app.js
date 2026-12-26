@@ -1017,6 +1017,7 @@
     try {
       localStorage.setItem('pulse.session', json);
     } catch (e) { /* storage unavailable */ }
+    recordHistory();
   }
 
   let hashTimer = null;
@@ -1080,6 +1081,57 @@
     toast('Copy failed — link is in the address bar');
   }
 
+  /* --------------------------------- history -------------------------------- */
+  const history = [];
+  let historyIndex = -1;
+
+  function syncHistoryButtons() {
+    $('btn-undo').disabled = historyIndex <= 0;
+    $('btn-redo').disabled = historyIndex >= history.length - 1;
+  }
+
+  function recordHistory() {
+    const snap = JSON.stringify((() => { const o = {}; for (const k of SHARE_KEYS) o[k] = state[k]; return o; })());
+    if (historyIndex >= 0 && history[historyIndex] === snap) return;
+    history.splice(historyIndex + 1);
+    history.push(snap);
+    if (history.length > 80) history.shift();
+    historyIndex = history.length - 1;
+    syncHistoryButtons();
+  }
+
+  function applySnapshot(snap) {
+    applyConfig(JSON.parse(snap));
+    noise = makeNoise(state.seed);
+    syncSegments();
+    refreshers.forEach((r) => r());
+    document.querySelectorAll('.swatch').forEach((s, k) => s.classList.toggle('active', k === state.palette));
+    clearPresetSelection();
+    syncParticlePool();
+    resyncColors();
+    clearCanvas();
+    spawnAll();
+    paintPreview();
+    updateSeedLabel();
+    scheduleHash();
+  }
+
+  function undo() {
+    if (historyIndex <= 0) return;
+    historyIndex--;
+    applySnapshot(history[historyIndex]);
+    syncHistoryButtons();
+    toast('Undo');
+  }
+
+  function redo() {
+    if (historyIndex >= history.length - 1) return;
+    historyIndex++;
+    applySnapshot(history[historyIndex]);
+    syncHistoryButtons();
+    toast('Redo');
+  }
+
   function togglePlay() {
     state.paused = !state.paused;
     const ico = document.querySelector('#btn-play .ico');
@@ -1090,6 +1142,8 @@
   }
 
   /* ---------------------------------- wire ---------------------------------- */
+  $('btn-undo').addEventListener('click', undo);
+  $('btn-redo').addEventListener('click', redo);
   $('btn-play').addEventListener('click', togglePlay);
   $('btn-reseed').addEventListener('click', reseed);
   $('btn-shuffle').addEventListener('click', shuffle);
@@ -1146,6 +1200,11 @@
       return;
     }
     if (e.key === '?') { e.preventDefault(); openHelp(); return; }
+    if (e.ctrlKey || e.metaKey) {
+      const key = e.key.toLowerCase();
+      if (key === 'z') { e.preventDefault(); if (e.shiftKey) redo(); else undo(); return; }
+      if (key === 'y') { e.preventDefault(); redo(); return; }
+    }
     if (!lightbox.hidden) {
       if (e.key === 'Escape') closeLightbox();
       if (e.key === 'ArrowLeft') { e.preventDefault(); stepLightbox(-1); }
@@ -1187,6 +1246,7 @@
   syncSegments();
   document.querySelectorAll('.swatch').forEach((s, k) => s.classList.toggle('active', k === state.palette));
   updateSeedLabel();
+  recordHistory();
   resize();
   requestAnimationFrame(frame);
 })();

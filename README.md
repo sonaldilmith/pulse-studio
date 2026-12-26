@@ -18,6 +18,7 @@ Open `index.html` in any modern browser — no build step, no server required.
 - **Reproducible seeds**: type any seed to recreate an exact artwork; the full configuration is mirrored into the URL hash for sharing.
 - **Stills & export**: capture stills into the on-screen gallery — click a still to preview it full-size, reuse its exact seed and settings, or save it. Export PNG at 1×, 2× or 4× (re-rendered at scale, not upscaled), or export **SVG** vector paths with vignette and grain, and hide the UI for a clean view.
 - **Gallery browsing**: inside the preview, use ← / → to step through captures and Esc to close.
+- **Undo / redo**: step back and forth through parameter, preset, palette and seed changes (`Ctrl+Z` / `Ctrl+Shift+Z`).
 - **Session memory**: your current look and seed are saved locally, so reopening the studio picks up where you left off.
 - **Share link**: Export → Copy link puts the full state-carrying URL on your clipboard.
 - **Pointer & touch**: move the cursor or drag a finger to push particles around.
@@ -28,6 +29,8 @@ Open `index.html` in any modern browser — no build step, no server required.
 | Input | Action |
 | --- | --- |
 | `Space` | Play / pause |
+| `Ctrl+Z` / `Ctrl+Shift+Z` | Undo / redo |
+| `?` | Show shortcuts |
 | `R` | New random seed |
 | `[` / `]` | Previous / next seed |
 | `X` | Shuffle parameters |
