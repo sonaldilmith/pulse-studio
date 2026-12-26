@@ -29,6 +29,7 @@ html, body {
   height: 100%;
   display: block;
   background: radial-gradient(120% 120% at 50% 0%, #101020 0%, #07070c 70%);
+  touch-action: none;
 }
 
 /* ---------- Top bar ---------- */
@@ -256,7 +257,7 @@ html, body {
 }
 .preset-chip.add:hover { color: var(--accent-2); border-color: rgba(34, 211, 238, 0.6); }
 
-.palette-grid { display: grid; grid-template-columns: repeat(6, 1fr); gap: 7px; }
+.palette-grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 7px; }
 .swatch {
   aspect-ratio: 1; border-radius: 9px; cursor: pointer;
   border: 1px solid rgba(255,255,255,0.12);
@@ -447,10 +448,31 @@ body.ui-hidden .gallery {
 .topbar, .panel, .statusbar { transition: opacity .25s ease; }
 
 @media (max-width: 720px) {
-  .panel { top: auto; bottom: 52px; left: 12px; right: 12px; width: auto; max-height: 42vh; }
+  .topbar { padding: 12px 14px; }
+  .brand { gap: 9px; }
+  .brand-mark { width: 30px; height: 30px; }
+  .brand-text span { display: none; }
+  .topbar-actions { gap: 6px; }
+  .icon-btn { width: 34px; height: 34px; }
+  .panel { top: auto; bottom: 44px; left: 10px; right: 10px; width: auto; max-height: 46vh; }
   .panel.collapsed { width: auto; }
-  .panel-body { max-height: 32vh; }
+  .panel-body { max-height: 34vh; }
+  .statusbar { padding: 10px 14px 12px; }
   .statusbar .hint { display: none; }
-  .gallery { left: 12px; right: 12px; bottom: calc(52px + 42vh + 8px); max-width: none; }
+  .gallery { left: 10px; right: 10px; bottom: calc(44px + 46vh + 10px); max-width: none; }
   .shot { width: 112px; height: 64px; }
+  .toast { bottom: calc(44px + 46vh + 14px); }
+  .lightbox { padding: 14px; }
+}
+@media (max-width: 520px) {
+  .brand-text strong { font-size: 12.5px; letter-spacing: 0.2em; }
+  #btn-export span { display: none; }
+  #btn-export { padding: 0 10px; }
+  .export-menu { right: -4px; }
+  .palette-grid { grid-template-columns: repeat(10, 1fr); gap: 5px; }
+  .panel-body { padding: 12px; gap: 12px; }
+  .lightbox-card { max-height: 94vh; }
+  #lightbox-img { max-height: calc(94vh - 108px); }
+  .lightbox-bar { flex-direction: column; align-items: stretch; gap: 8px; padding: 10px 12px; }
+  .lightbox-actions { justify-content: flex-end; }
 }

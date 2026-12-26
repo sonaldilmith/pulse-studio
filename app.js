@@ -60,6 +60,10 @@
     { name: 'Moss',   bg: '#050a06', colors: ['#5ee7a0', '#a3e635', '#14b8a6', '#fde68a', '#38bdf8'] },
     { name: 'Mono',   bg: '#0a0a0a', colors: ['#ffffff', '#b0b0b0', '#7c7c7c', '#e5e5e5', '#4a4a4a'] },
     { name: 'Candy',  bg: '#0a0610', colors: ['#ff85c0', '#b37feb', '#69c0ff', '#ffd666', '#95de64'] },
+    { name: 'Sakura', bg: '#0d0508', colors: ['#ffb3c7', '#ff5c8a', '#ffd6a5', '#c77dff', '#ffe4ec'] },
+    { name: 'Toxic',  bg: '#050a04', colors: ['#c6ff00', '#00ffc8', '#7cff4f', '#e7ff8c', '#00b3ff'] },
+    { name: 'Abyss',  bg: '#03060b', colors: ['#00c2ff', '#0066ff', '#4de1c1', '#b6f2ff', '#6d5efc'] },
+    { name: 'Dusk',   bg: '#0a0612', colors: ['#ff9e64', '#ff6b9d', '#a78bfa', '#fbbf24', '#f472b6'] },
   ];
 
   /* --------------------------------- config --------------------------------- */
@@ -77,6 +81,8 @@
     { name: 'Meadow',  ...DEFAULTS, palette: 3, speed: 1.0, scale: 1.1, turb: 0.45, push: 0.5, count: 1100, fadeAmt: 0.045, life: 300, width: 1.2, glow: 0.45, field: 2, symmetry: 2 },
     { name: 'Aurora',  ...DEFAULTS, palette: 2, speed: 1.0, scale: 0.9, turb: 0.8, push: 0.5, count: 1600, fadeAmt: 0.025, life: 360, width: 1.1, glow: 0.85, field: 3 },
     { name: 'Prism',   ...DEFAULTS, palette: 5, speed: 1.3, scale: 1.2, turb: 0.55, push: 0.6, count: 1200, fadeAmt: 0.04, life: 280, width: 1.0, glow: 0.5, field: 4, symmetry: 2, colorMode: 1 },
+    { name: 'Bloom',   ...DEFAULTS, palette: 6, speed: 1.1, scale: 0.9, turb: 0.4, push: 0.5, count: 1200, fadeAmt: 0.035, life: 320, width: 1.2, glow: 0.65, field: 2, symmetry: 2 },
+    { name: 'Acid',    ...DEFAULTS, palette: 7, speed: 2.1, scale: 1.6, turb: 1.0, push: 0.8, count: 1500, fadeAmt: 0.02, life: 200, width: 0.9, glow: 0.7, field: 1 },
   ];
 
   const FIELD_NAMES = ['Flow', 'Vortex', 'Waves', 'Curl', 'Ripple'];

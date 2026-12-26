@@ -8,14 +8,15 @@ Open `index.html` in any modern browser — no build step, no server required.
 
 - **Five motion fields**: Flow, Vortex, Waves, Curl and Ripple (interfering wave sources).
 - **Symmetry**: Off, Mirror, Quad and 6-fold Kaleidoscope.
-- **Colour modes**: Palette, Spectrum and Duotone, across six hand-tuned palettes.
-- **Curated presets**: Drift, Storm, Solar, Etch, Meadow, Aurora and Prism.
+- **Colour modes**: Palette, Spectrum and Duotone, across ten hand-tuned palettes.
+- **Curated presets**: Drift, Storm, Solar, Etch, Meadow, Aurora, Prism, Bloom and Acid.
 - **Saved looks**: save the current settings as a reusable chip in the browser (`+ Save look`); right-click a saved chip to remove it.
 - **Shuffle**: one click (or `X`) rolls a curated combination of field, palette, symmetry and motion settings.
 - **Reproducible seeds**: type any seed to recreate an exact artwork; the full configuration is mirrored into the URL hash for sharing.
 - **Stills & export**: capture stills into the on-screen gallery — click a still to preview it full-size, reuse its exact seed and settings, or save it. Export PNG at 1×, 2× or 4× (re-rendered at scale, not upscaled), or export **SVG** vector paths with vignette and grain, and hide the UI for a clean view.
 - **Gallery browsing**: inside the preview, use ← / → to step through captures and Esc to close.
-- **Pointer interaction**: move the cursor to push particles around.
+- **Pointer & touch**: move the cursor or drag a finger to push particles around.
+- **Responsive**: the studio adapts to phones and tablets with a compact bottom panel and icon-only top bar.
 
 ## Controls
 
