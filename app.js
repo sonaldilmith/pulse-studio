@@ -131,12 +131,27 @@
     ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
     clearCanvas();
     spawnAll();
+    paintPreview();
   }
 
   function clearCanvas() {
     ctx.globalCompositeOperation = 'source-over';
     ctx.fillStyle = PALETTES[state.palette].bg;
     ctx.fillRect(0, 0, W, H);
+  }
+
+  /* While paused the render loop is idle, so a short burst keeps the view in
+     sync whenever parameters, palette or seed change. */
+  function paintPreview(frames = 70) {
+    if (!state.paused) return;
+    for (let i = 0; i < frames; i++) step();
+  }
+
+  let previewTimer = null;
+  function schedulePreview() {
+    if (!state.paused) return;
+    clearTimeout(previewTimer);
+    previewTimer = setTimeout(() => { clearCanvas(); paintPreview(50); }, 120);
   }
 
   function buildBuckets(pal) {
@@ -409,7 +424,9 @@
     fpsAccum += dt; fpsFrames++;
     fpsTimer += dt;
     if (fpsTimer > 500) {
-      $('fps').textContent = `${Math.round(1000 / (fpsAccum / fpsFrames))} fps`;
+      $('fps').textContent = state.paused
+        ? 'paused'
+        : `${Math.round(1000 / (fpsAccum / fpsFrames))} fps`;
       fpsAccum = 0; fpsFrames = 0; fpsTimer = 0;
     }
 
@@ -431,6 +448,7 @@
         clearPresetSelection();
         resyncColors();
         clearCanvas();
+        paintPreview();
         scheduleHash();
       });
       grid.appendChild(el);
@@ -522,6 +540,7 @@
     syncParticlePool();
     resyncColors();
     clearCanvas();
+    paintPreview();
     scheduleHash();
   }
 
@@ -560,6 +579,7 @@
       out.textContent = fmt(state[key]);
       clearPresetSelection();
       if (after) after();
+      schedulePreview();
       scheduleHash();
     });
     refresh();
@@ -591,6 +611,7 @@
         clearPresetSelection();
         syncSegments();
         clearCanvas();
+        paintPreview();
         scheduleHash();
       });
     });
@@ -630,6 +651,7 @@
     noise = makeNoise(state.seed);
     clearCanvas();
     spawnAll();
+    paintPreview();
     updateSeedLabel();
     scheduleHash();
   }
@@ -1039,6 +1061,7 @@
     ico.innerHTML = state.paused
       ? '<path d="M8 5v14l11-7z"/>'
       : '<path d="M6 5h4v14H6zM14 5h4v14h-4z"/>';
+    if (state.paused) $('fps').textContent = 'paused';
   }
 
   /* ---------------------------------- wire ---------------------------------- */
@@ -1087,6 +1110,7 @@
     setActivePreset(0);
     clearCanvas();
     spawnAll();
+    paintPreview();
     scheduleHash();
   });
 
