@@ -106,9 +106,10 @@
 
   /* ---------------------------------- engine -------------------------------- */
   const canvas = $('stage');
-  const ctx = canvas.getContext('2d');
+  let ctx = canvas.getContext('2d');
 
   let W = 0, H = 0, DPR = 1;
+  let pxScale = 1;
   let noise = makeNoise(state.seed);
   let particles = [];
   let rnd = mulberry32(state.seed);
@@ -219,7 +220,8 @@
     state.time += 0.0016 * speed * 60 * 0.016;
 
     const { buckets, colors: bucketColors } = buildBuckets(pal);
-    const scaleFactor = scale / 420;
+    const scaleFactor = scale / (420 * pxScale);
+    const stepPx = speed * 1.35 * pxScale;
     const t = state.time;
     const field = state.field;
     const cx = W * 0.5, cy = H * 0.5;
@@ -271,7 +273,7 @@
         const dx = p.x - pointer.x;
         const dy = p.y - pointer.y;
         const d2 = dx * dx + dy * dy;
-        const R = 170;
+        const R = 170 * pxScale;
         if (d2 < R * R && d2 > 0.5) {
           const d = Math.sqrt(d2);
           const f = (1 - d / R) * state.push * 2.4;
@@ -284,8 +286,8 @@
 
       p.px = p.x;
       p.py = p.y;
-      p.x += Math.cos(ang) * p.speed * speed * 1.35;
-      p.y += Math.sin(ang) * p.speed * speed * 1.35;
+      p.x += Math.cos(ang) * p.speed * stepPx;
+      p.y += Math.sin(ang) * p.speed * stepPx;
 
       p.age++;
 
@@ -302,19 +304,20 @@
     ctx.globalCompositeOperation = 'lighter';
     ctx.lineCap = 'round';
     ctx.lineJoin = 'round';
-    ctx.lineWidth = width;
+    const lw = width * pxScale;
+    ctx.lineWidth = lw;
 
     // Glow without shadowBlur: a wide, faint pass underneath a crisp pass.
     for (let c = 0; c < buckets.length; c++) {
       ctx.strokeStyle = bucketColors[c];
       if (glow > 0.02) {
-        ctx.lineWidth = width * 4.5;
+        ctx.lineWidth = lw * 4.5;
         ctx.globalAlpha = 0.045 * glow;
         ctx.stroke(buckets[c]);
-        ctx.lineWidth = width * 2.2;
+        ctx.lineWidth = lw * 2.2;
         ctx.globalAlpha = 0.11 * glow;
         ctx.stroke(buckets[c]);
-        ctx.lineWidth = width;
+        ctx.lineWidth = lw;
       }
       ctx.globalAlpha = 0.85;
       ctx.stroke(buckets[c]);
@@ -424,6 +427,74 @@
       });
       row.appendChild(btn);
     });
+    const add = document.createElement('button');
+    add.className = 'preset-chip add';
+    add.textContent = '+ Save look';
+    add.title = 'Save the current settings as a look';
+    add.addEventListener('click', saveLook);
+    row.appendChild(add);
+    renderLooks();
+  }
+
+  const LOOK_KEYS = ['palette', 'speed', 'scale', 'turb', 'push', 'count', 'fadeAmt', 'life',
+    'width', 'glow', 'grain', 'colorMode', 'field', 'symmetry'];
+  let savedLooks = [];
+
+  function loadLooks() {
+    try {
+      const raw = JSON.parse(localStorage.getItem('pulse.looks') || '[]');
+      if (Array.isArray(raw)) {
+        savedLooks = raw
+          .filter((l) => l && typeof l.name === 'string' && l.values && typeof l.values === 'object')
+          .slice(0, 24);
+      }
+    } catch (e) { savedLooks = []; }
+  }
+
+  function storeLooks() {
+    try { localStorage.setItem('pulse.looks', JSON.stringify(savedLooks)); } catch (e) { /* storage unavailable */ }
+  }
+
+  function renderLooks() {
+    const row = $('preset-row');
+    row.querySelectorAll('.preset-chip.custom').forEach((el) => el.remove());
+    const add = row.querySelector('.preset-chip.add');
+    savedLooks.forEach((look, i) => {
+      const btn = document.createElement('button');
+      btn.className = 'preset-chip custom';
+      btn.textContent = look.name;
+      btn.title = 'Saved look — right-click to remove';
+      btn.addEventListener('click', () => {
+        clearPresetSelection();
+        btn.classList.add('active');
+        const values = {};
+        for (const k of LOOK_KEYS) {
+          const v = look.values[k];
+          if (typeof v === 'number' && isFinite(v)) values[k] = v;
+        }
+        applyPreset({ name: look.name, ...values });
+      });
+      btn.addEventListener('contextmenu', (e) => {
+        e.preventDefault();
+        savedLooks.splice(i, 1);
+        storeLooks();
+        renderLooks();
+        toast(`Removed look · ${look.name}`);
+      });
+      row.insertBefore(btn, add);
+    });
+  }
+
+  function saveLook() {
+    const base = `${PALETTES[state.palette].name} · ${FIELD_NAMES[state.field]}`;
+    let name = base, n = 2;
+    while (savedLooks.some((l) => l.name === name)) name = `${base} ${n++}`;
+    const values = {};
+    for (const k of LOOK_KEYS) values[k] = state[k];
+    savedLooks.push({ name, values });
+    storeLooks();
+    renderLooks();
+    toast(`Saved look · ${name}`);
   }
 
   function applyPreset(preset) {
@@ -592,13 +663,54 @@
     a.click();
   }
 
-  function exportPNG() {
-    canvas.toBlob((blob) => {
-      if (!blob) return;
-      const url = URL.createObjectURL(blob);
-      downloadURL(url, `pulse-${state.seed}.png`);
-      setTimeout(() => URL.revokeObjectURL(url), 4000);
-    }, 'image/png');
+  /* Re-run the simulation offscreen at a multiple of the viewport size so
+     high-resolution exports stay sharp instead of being upscaled. */
+  function renderStill(scale) {
+    const keep = { ctx, W, H, noise, rnd, particles, time: state.time, pointerActive: pointer.active };
+    const off = document.createElement('canvas');
+    off.width = Math.max(1, Math.round(W * scale));
+    off.height = Math.max(1, Math.round(H * scale));
+    ctx = off.getContext('2d');
+    W = off.width; H = off.height;
+    pxScale = scale;
+    noise = makeNoise(state.seed);
+    rnd = mulberry32(state.seed);
+    pointer.active = false;
+    particles = [];
+    spawnAll();
+    state.time = 0;
+
+    const steps = Math.min(900, Math.max(220, Math.round(state.life * 1.4)));
+    for (let i = 0; i < steps; i++) step();
+
+    ctx = keep.ctx; W = keep.W; H = keep.H;
+    noise = keep.noise; rnd = keep.rnd; particles = keep.particles;
+    state.time = keep.time; pointer.active = keep.pointerActive;
+    pxScale = 1;
+    return off;
+  }
+
+  function deliverBlob(blob, name) {
+    if (!blob) return;
+    const url = URL.createObjectURL(blob);
+    downloadURL(url, name);
+    setTimeout(() => URL.revokeObjectURL(url), 4000);
+  }
+
+  function exportPNG(scale = 1) {
+    if (scale === 1) {
+      canvas.toBlob((blob) => deliverBlob(blob, `pulse-${state.seed}.png`), 'image/png');
+      toast('Exported PNG');
+      return;
+    }
+    toast(`Rendering ${scale}× still…`);
+    setTimeout(() => {
+      const off = renderStill(scale);
+      off.toBlob((blob) => {
+        deliverBlob(blob, `pulse-${state.seed}@${scale}x.png`);
+        toast(`Exported ${scale}× PNG`);
+      }, 'image/png');
+    }, 40);
   }
 
   /* -------------------------------- gallery -------------------------------- */
@@ -715,7 +827,27 @@
   $('btn-reseed').addEventListener('click', reseed);
   $('btn-shuffle').addEventListener('click', shuffle);
   $('btn-capture').addEventListener('click', captureStill);
-  $('btn-export').addEventListener('click', exportPNG);
+  const exportMenu = $('export-menu');
+  const exportBtn = $('btn-export');
+  function closeExportMenu() {
+    exportMenu.hidden = true;
+    exportBtn.setAttribute('aria-expanded', 'false');
+  }
+  exportBtn.addEventListener('click', (e) => {
+    e.stopPropagation();
+    const open = exportMenu.hidden;
+    exportMenu.hidden = !open;
+    exportBtn.setAttribute('aria-expanded', open ? 'true' : 'false');
+  });
+  exportMenu.querySelectorAll('button').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      closeExportMenu();
+      exportPNG(parseInt(btn.dataset.scale, 10));
+    });
+  });
+  document.addEventListener('click', (e) => {
+    if (!exportMenu.hidden && !(e.target instanceof Element && e.target.closest('.export-wrap'))) closeExportMenu();
+  });
   $('btn-seed-random').addEventListener('click', reseed);
   $('inp-seed').addEventListener('change', (e) => setSeed(parseInt(e.target.value, 10)));
   $('btn-collapse').addEventListener('click', () => {
@@ -759,6 +891,7 @@
   /* --------------------------------- launch --------------------------------- */
   readHash();
   noise = makeNoise(state.seed);
+  loadLooks();
   buildPresets();
   buildPalettes();
   bindAllSliders();

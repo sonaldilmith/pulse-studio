@@ -33,10 +33,17 @@
       <button id="btn-capture" class="icon-btn" title="Capture still (C)" aria-label="Capture still">
         <svg viewBox="0 0 24 24" class="ico"><path d="M4 8h3l1.5-2h7L17 8h3a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1z"/><circle cx="12" cy="13" r="3.2"/></svg>
       </button>
-      <button id="btn-export" class="btn-primary" title="Export PNG (S)">
-        <svg viewBox="0 0 24 24" class="ico"><path d="M12 3v12m0 0l-4-4m4 4l4-4M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></svg>
-        <span>Export</span>
-      </button>
+      <div class="export-wrap">
+        <button id="btn-export" class="btn-primary" title="Export PNG (S)" aria-haspopup="true" aria-expanded="false">
+          <svg viewBox="0 0 24 24" class="ico"><path d="M12 3v12m0 0l-4-4m4 4l4-4M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></svg>
+          <span>Export</span>
+        </button>
+        <div class="export-menu" id="export-menu" hidden>
+          <button data-scale="1"><span>Standard</span><em>1×</em></button>
+          <button data-scale="2"><span>High-res</span><em>2×</em></button>
+          <button data-scale="4"><span>Ultra</span><em>4×</em></button>
+        </div>
+      </div>
     </div>
   </header>
 
