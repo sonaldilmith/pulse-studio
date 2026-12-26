@@ -451,10 +451,12 @@
       const el = document.createElement('button');
       el.className = 'swatch' + (i === state.palette ? ' active' : '');
       el.title = p.name;
+      el.setAttribute('aria-label', `${p.name} palette`);
+      el.setAttribute('aria-pressed', i === state.palette ? 'true' : 'false');
       el.style.background = `linear-gradient(135deg, ${p.colors[0]}, ${p.colors[2]}, ${p.colors[4]})`;
       el.addEventListener('click', () => {
         state.palette = i;
-        document.querySelectorAll('.swatch').forEach((s, k) => s.classList.toggle('active', k === i));
+        syncSwatches();
         clearPresetSelection();
         resyncColors();
         clearCanvas();
@@ -546,7 +548,7 @@
     Object.assign(state, values);
     syncSegments();
     refreshers.forEach((r) => r());
-    document.querySelectorAll('.swatch').forEach((s, k) => s.classList.toggle('active', k === state.palette));
+    syncSwatches();
     syncParticlePool();
     resyncColors();
     clearCanvas();
@@ -565,8 +567,18 @@
   function syncSegments() {
     [['color-mode', 'colorMode'], ['field-mode', 'field'], ['symmetry-mode', 'symmetry']].forEach(([id, key]) => {
       document.querySelectorAll(`#${id} button`).forEach((b) => {
-        b.classList.toggle('active', parseInt(b.dataset.mode, 10) === state[key]);
+        const on = parseInt(b.dataset.mode, 10) === state[key];
+        b.classList.toggle('active', on);
+        b.setAttribute('aria-pressed', on ? 'true' : 'false');
       });
+    });
+  }
+
+  function syncSwatches() {
+    document.querySelectorAll('.swatch').forEach((s, k) => {
+      const on = k === state.palette;
+      s.classList.toggle('active', on);
+      s.setAttribute('aria-pressed', on ? 'true' : 'false');
     });
   }
 
@@ -580,6 +592,8 @@
 
   function bindSlider(id, outId, key, fmt, after) {
     const input = $(id), out = $(outId);
+    const label = input.closest('.slider-row')?.querySelector('.slider-meta span');
+    if (label) input.setAttribute('aria-label', label.textContent);
     const refresh = () => {
       out.textContent = fmt(state[key]);
       input.value = state[key];
@@ -703,7 +717,7 @@
 
     syncSegments();
     refreshers.forEach((r) => r());
-    document.querySelectorAll('.swatch').forEach((s, k) => s.classList.toggle('active', k === palette));
+    syncSwatches();
     clearPresetSelection();
     setSeed((Math.random() * 900000) | 0);
     toast(`Shuffled · ${PALETTES[palette].name} · ${FIELD_NAMES[field]}`);
@@ -971,19 +985,38 @@
   let lightboxIndex = -1;
   const lightbox = $('lightbox');
 
+  let lightboxReturnFocus = null;
+
   function openLightbox(index) {
     const c = captures[index];
     if (!c) return;
+    if (lightboxIndex < 0) lightboxReturnFocus = document.activeElement;
     lightboxIndex = index;
+    const info = settingsSummary(c.values, c.seed);
     $('lightbox-img').src = c.url;
-    $('lightbox-info').textContent = settingsSummary(c.values, c.seed);
+    $('lightbox-img').alt = `Captured still — ${info}`;
+    $('lightbox-info').textContent = info;
     lightbox.hidden = false;
+    $('lb-close').focus();
   }
 
   function closeLightbox() {
+    if (lightbox.hidden) return;
     lightbox.hidden = true;
     lightboxIndex = -1;
     $('lightbox-img').removeAttribute('src');
+    if (lightboxReturnFocus && typeof lightboxReturnFocus.focus === 'function') lightboxReturnFocus.focus();
+    lightboxReturnFocus = null;
+  }
+
+  function trapTab(container, e) {
+    if (e.key !== 'Tab') return;
+    const items = [...container.querySelectorAll('button, [href], input, [tabindex]:not([tabindex="-1"])')]
+      .filter((el) => !el.disabled && el.offsetParent !== null);
+    if (!items.length) return;
+    const first = items[0], last = items[items.length - 1];
+    if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
+    else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
   }
 
   function stepLightbox(dir) {
@@ -1009,12 +1042,17 @@
 
   /* ---------------------------------- help --------------------------------- */
   const help = $('help');
+  let helpReturnFocus = null;
   function openHelp() {
+    if (help.hidden) helpReturnFocus = document.activeElement;
     help.hidden = false;
     $('help-close').focus();
   }
   function closeHelp() {
+    if (help.hidden) return;
     help.hidden = true;
+    if (helpReturnFocus && typeof helpReturnFocus.focus === 'function') helpReturnFocus.focus();
+    helpReturnFocus = null;
   }
   $('btn-help').addEventListener('click', openHelp);
   $('help-close').addEventListener('click', closeHelp);
@@ -1131,7 +1169,7 @@
     noise = makeNoise(state.seed);
     syncSegments();
     refreshers.forEach((r) => r());
-    document.querySelectorAll('.swatch').forEach((s, k) => s.classList.toggle('active', k === state.palette));
+    syncSwatches();
     clearPresetSelection();
     syncParticlePool();
     resyncColors();
@@ -1212,7 +1250,7 @@
     Object.assign(state, DEFAULTS);
     refreshers.forEach((r) => r());
     syncSegments();
-    document.querySelectorAll('.swatch').forEach((s, k) => s.classList.toggle('active', k === DEFAULTS.palette));
+    syncSwatches();
     setActivePreset(0);
     clearCanvas();
     spawnAll();
@@ -1223,6 +1261,7 @@
   window.addEventListener('keydown', (e) => {
     if (e.target instanceof Element && e.target.matches('input, textarea')) return;
     if (!help.hidden) {
+      if (e.key === 'Tab') { trapTab(help, e); return; }
       if (e.key === 'Escape' || e.key === '?') closeHelp();
       return;
     }
@@ -1233,6 +1272,7 @@
       if (key === 'y') { e.preventDefault(); redo(); return; }
     }
     if (!lightbox.hidden) {
+      if (e.key === 'Tab') { trapTab(lightbox, e); return; }
       if (e.key === 'Escape') closeLightbox();
       if (e.key === 'ArrowLeft') { e.preventDefault(); stepLightbox(-1); }
       if (e.key === 'ArrowRight') { e.preventDefault(); stepLightbox(1); }
@@ -1272,7 +1312,7 @@
   bindColorModes();
   bindTabs();
   syncSegments();
-  document.querySelectorAll('.swatch').forEach((s, k) => s.classList.toggle('active', k === state.palette));
+  syncSwatches();
   updateSeedLabel();
   recordHistory();
   resize();

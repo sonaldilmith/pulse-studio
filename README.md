@@ -23,6 +23,7 @@ Open `index.html` in any modern browser — no build step, no server required.
 - **Share link**: Export → Copy link puts the full state-carrying URL on your clipboard.
 - **Pointer & touch**: move the cursor or drag a finger to push particles around.
 - **Responsive**: the studio adapts to phones and tablets with a compact bottom panel and icon-only top bar.
+- **Accessible**: labelled controls, ARIA pressed states, visible focus rings and focus-trapped dialogs.
 
 ## Controls
 
