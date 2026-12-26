@@ -716,16 +716,16 @@
     a.click();
   }
 
-  /* Re-run the simulation offscreen at a multiple of the viewport size so
-     high-resolution exports stay sharp instead of being upscaled. */
-  function renderStill(scale) {
+  /* Re-run the simulation offscreen at arbitrary dimensions so high-resolution
+     and re-framed exports stay sharp instead of being upscaled. */
+  function renderAt(width, height, px) {
     const keep = { ctx, W, H, noise, rnd, particles, time: state.time, pointerActive: pointer.active };
     const off = document.createElement('canvas');
-    off.width = Math.max(1, Math.round(W * scale));
-    off.height = Math.max(1, Math.round(H * scale));
+    off.width = Math.max(1, Math.round(width));
+    off.height = Math.max(1, Math.round(height));
     ctx = off.getContext('2d');
     W = off.width; H = off.height;
-    pxScale = scale;
+    pxScale = px;
     noise = makeNoise(state.seed);
     rnd = mulberry32(state.seed);
     pointer.active = false;
@@ -741,6 +741,23 @@
     state.time = keep.time; pointer.active = keep.pointerActive;
     pxScale = 1;
     return off;
+  }
+
+  function renderStill(scale) {
+    return renderAt(Math.round(W * scale), Math.round(H * scale), scale);
+  }
+
+  function exportFramed(kind) {
+    const dims = kind === 'square' ? { width: 2048, height: 2048 } : { width: 1600, height: 2000 };
+    const label = kind === 'square' ? 'Square' : 'Portrait';
+    toast(`Rendering ${label} still…`);
+    setTimeout(() => {
+      const off = renderAt(dims.width, dims.height, dims.width / W);
+      off.toBlob((blob) => {
+        deliverBlob(blob, `pulse-${state.seed}-${kind}.png`);
+        toast(`Exported ${label} PNG`);
+      }, 'image/png');
+    }, 40);
   }
 
   function deliverBlob(blob, name) {
@@ -1164,6 +1181,7 @@
     btn.addEventListener('click', () => {
       closeExportMenu();
       if (btn.dataset.action === 'copy') copyLink();
+      else if (btn.dataset.frame) exportFramed(btn.dataset.frame);
       else if (btn.dataset.format === 'svg') exportSVG();
       else exportPNG(parseInt(btn.dataset.scale, 10));
     });

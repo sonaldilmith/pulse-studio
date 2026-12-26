@@ -16,7 +16,7 @@ Open `index.html` in any modern browser — no build step, no server required.
 - **Saved looks**: save the current settings as a reusable chip in the browser (`+ Save look`); right-click a saved chip to remove it.
 - **Shuffle**: one click (or `X`) rolls a curated combination of field, palette, symmetry and motion settings.
 - **Reproducible seeds**: type any seed to recreate an exact artwork; the full configuration is mirrored into the URL hash for sharing.
-- **Stills & export**: capture stills into the on-screen gallery — click a still to preview it full-size, reuse its exact seed and settings, or save it. Export PNG at 1×, 2× or 4× (re-rendered at scale, not upscaled), or export **SVG** vector paths with vignette and grain, and hide the UI for a clean view.
+- **Stills & export**: capture stills into the on-screen gallery — click a still to preview it full-size, reuse its exact seed and settings, or save it. Export PNG at 1×, 2× or 4× (re-rendered at scale, not upscaled), re-frame as a **Square 1:1 (2048²)** or **Portrait 4:5 (1600×2000)** poster, or export **SVG** vector paths with vignette and grain. Hide the UI for a clean view.
 - **Gallery browsing**: inside the preview, use ← / → to step through captures and Esc to close.
 - **Undo / redo**: step back and forth through parameter, preset, palette and seed changes (`Ctrl+Z` / `Ctrl+Shift+Z`).
 - **Session memory**: your current look and seed are saved locally, so reopening the studio picks up where you left off.
