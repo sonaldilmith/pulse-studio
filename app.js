@@ -990,6 +990,19 @@
     toast(`Restored · seed ${c.seed}`);
   });
 
+  /* ---------------------------------- help --------------------------------- */
+  const help = $('help');
+  function openHelp() {
+    help.hidden = false;
+    $('help-close').focus();
+  }
+  function closeHelp() {
+    help.hidden = true;
+  }
+  $('btn-help').addEventListener('click', openHelp);
+  $('help-close').addEventListener('click', closeHelp);
+  help.addEventListener('click', (e) => { if (e.target === help) closeHelp(); });
+
   /* ------------------------------ share state ------------------------------ */
   const SHARE_KEYS = ['palette', 'speed', 'scale', 'turb', 'push', 'count', 'fadeAmt', 'life',
     'width', 'glow', 'grain', 'depth', 'colorMode', 'field', 'symmetry', 'seed'];
@@ -1128,6 +1141,11 @@
 
   window.addEventListener('keydown', (e) => {
     if (e.target instanceof Element && e.target.matches('input, textarea')) return;
+    if (!help.hidden) {
+      if (e.key === 'Escape' || e.key === '?') closeHelp();
+      return;
+    }
+    if (e.key === '?') { e.preventDefault(); openHelp(); return; }
     if (!lightbox.hidden) {
       if (e.key === 'Escape') closeLightbox();
       if (e.key === 'ArrowLeft') { e.preventDefault(); stepLightbox(-1); }
@@ -1161,6 +1179,7 @@
   noise = makeNoise(state.seed);
   loadLooks();
   buildPresets();
+  if (!Object.keys(DEFAULTS).every((k) => state[k] === DEFAULTS[k])) clearPresetSelection();
   buildPalettes();
   bindAllSliders();
   bindColorModes();

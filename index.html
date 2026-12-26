@@ -4,6 +4,13 @@
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
 <title>PULSE — Generative Art Studio</title>
+<meta name="description" content="PULSE — a zero-dependency generative art studio in the browser. Flow fields, symmetry, palettes, high-resolution PNG and SVG export." />
+<meta name="theme-color" content="#07070c" />
+<meta property="og:title" content="PULSE — Generative Art Studio" />
+<meta property="og:description" content="Flow-field particle art right in your browser. Six motion fields, symmetry, ten palettes, PNG & SVG export." />
+<meta property="og:type" content="website" />
+<meta name="twitter:card" content="summary_large_image" />
+<link rel="icon" type="image/svg+xml" href="favicon.svg" />
 <link rel="preconnect" href="https://fonts.googleapis.com" />
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" media="print" onload="this.media='all'" />
@@ -193,7 +200,28 @@
     <span id="status-seed">seed 0000</span>
     <span class="dot">·</span>
     <span class="hint">Space play · R reseed · X shuffle · C capture · S export · H hide UI</span>
+    <button id="btn-help" class="help-btn" aria-label="Keyboard shortcuts" title="Shortcuts (?)">?</button>
   </footer>
+
+  <div class="help" id="help" hidden>
+    <div class="help-card" role="dialog" aria-modal="true" aria-label="Keyboard shortcuts">
+      <div class="help-head">
+        <h3>Shortcuts &amp; tips</h3>
+        <button id="help-close" class="icon-btn" aria-label="Close help">×</button>
+      </div>
+      <ul class="help-list">
+        <li><kbd>Space</kbd><span>Play / pause</span></li>
+        <li><kbd>R</kbd><span>New random seed</span></li>
+        <li><kbd>[</kbd><kbd>]</kbd><span>Previous / next seed</span></li>
+        <li><kbd>X</kbd><span>Shuffle field, palette &amp; motion</span></li>
+        <li><kbd>C</kbd><span>Capture still to the gallery</span></li>
+        <li><kbd>S</kbd><span>Export PNG</span></li>
+        <li><kbd>H</kbd><span>Hide / show the interface</span></li>
+        <li><kbd>Drag</kbd><span>Push particles on the canvas</span></li>
+        <li><kbd>Right-click</kbd><span>Remove a saved look</span></li>
+      </ul>
+    </div>
+  </div>
 
   <script src="app.js"></script>
 </body>

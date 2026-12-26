@@ -4,6 +4,8 @@ A zero-dependency, real-time generative art studio that runs entirely in the bro
 
 Open `index.html` in any modern browser — no build step, no server required.
 
+![PULSE — Generative Art Studio](docs/screenshot.png)
+
 ## Features
 
 - **Six motion fields**: Flow, Vortex, Waves, Curl, Ripple (interfering wave sources) and Galaxy (spiral arms with inward pull).
