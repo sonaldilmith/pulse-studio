@@ -949,9 +949,13 @@
   function syncHash() {
     const out = {};
     for (const k of SHARE_KEYS) out[k] = state[k];
+    const json = JSON.stringify(out);
     try {
-      history.replaceState(null, '', '#' + encodeURIComponent(JSON.stringify(out)));
+      history.replaceState(null, '', '#' + encodeURIComponent(json));
     } catch (e) { /* file:// may refuse; ignore */ }
+    try {
+      localStorage.setItem('pulse.session', json);
+    } catch (e) { /* storage unavailable */ }
   }
 
   let hashTimer = null;
@@ -967,19 +971,52 @@
   };
   const INT_KEYS = new Set(['palette', 'count', 'colorMode', 'field', 'symmetry', 'seed']);
 
+  function applyConfig(obj) {
+    for (const k of SHARE_KEYS) {
+      const v = obj[k];
+      if (typeof v !== 'number' || !isFinite(v)) continue;
+      const [lo, hi] = LIMITS[k];
+      let val = Math.max(lo, Math.min(hi, v));
+      if (INT_KEYS.has(k)) val = Math.round(val);
+      state[k] = val;
+    }
+  }
+
   function readHash() {
-    if (!location.hash || location.hash.length < 4) return;
+    if (!location.hash || location.hash.length < 4) return false;
     try {
-      const obj = JSON.parse(decodeURIComponent(location.hash.slice(1)));
-      for (const k of SHARE_KEYS) {
-        const v = obj[k];
-        if (typeof v !== 'number' || !isFinite(v)) continue;
-        const [lo, hi] = LIMITS[k];
-        let val = Math.max(lo, Math.min(hi, v));
-        if (INT_KEYS.has(k)) val = Math.round(val);
-        state[k] = val;
-      }
-    } catch (e) { /* malformed hash: keep defaults */ }
+      applyConfig(JSON.parse(decodeURIComponent(location.hash.slice(1))));
+      return true;
+    } catch (e) { return false; /* malformed hash: keep defaults */ }
+  }
+
+  function readSession() {
+    try {
+      const obj = JSON.parse(localStorage.getItem('pulse.session') || 'null');
+      if (obj && typeof obj === 'object') applyConfig(obj);
+    } catch (e) { /* storage unavailable */ }
+  }
+
+  async function copyLink() {
+    syncHash();
+    const url = location.href;
+    try {
+      await navigator.clipboard.writeText(url);
+      toast('Link copied to clipboard');
+      return;
+    } catch (e) { /* fall through to legacy copy */ }
+    try {
+      const ta = document.createElement('textarea');
+      ta.value = url;
+      ta.style.position = 'fixed';
+      ta.style.opacity = '0';
+      document.body.appendChild(ta);
+      ta.select();
+      const ok = document.execCommand('copy');
+      ta.remove();
+      if (ok) { toast('Link copied to clipboard'); return; }
+    } catch (e) { /* fall through */ }
+    toast('Copy failed — link is in the address bar');
   }
 
   function togglePlay() {
@@ -1010,7 +1047,8 @@
   exportMenu.querySelectorAll('button').forEach((btn) => {
     btn.addEventListener('click', () => {
       closeExportMenu();
-      if (btn.dataset.format === 'svg') exportSVG();
+      if (btn.dataset.action === 'copy') copyLink();
+      else if (btn.dataset.format === 'svg') exportSVG();
       else exportPNG(parseInt(btn.dataset.scale, 10));
     });
   });
@@ -1064,7 +1102,7 @@
   });
 
   /* --------------------------------- launch --------------------------------- */
-  readHash();
+  if (!readHash()) readSession();
   noise = makeNoise(state.seed);
   loadLooks();
   buildPresets();

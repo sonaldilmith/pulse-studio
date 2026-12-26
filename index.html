@@ -6,7 +6,8 @@
 <title>PULSE — Generative Art Studio</title>
 <link rel="preconnect" href="https://fonts.googleapis.com" />
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" media="print" onload="this.media='all'" />
+<noscript><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" /></noscript>
 <link rel="stylesheet" href="styles.css" />
 </head>
 <body>
@@ -43,6 +44,7 @@
           <button data-scale="2"><span>High-res</span><em>2×</em></button>
           <button data-scale="4"><span>Ultra</span><em>4×</em></button>
           <button data-format="svg" class="menu-sep"><span>Vector</span><em>SVG</em></button>
+          <button data-action="copy" class="menu-sep"><span>Copy link</span><em>URL</em></button>
         </div>
       </div>
     </div>

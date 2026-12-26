@@ -15,6 +15,8 @@ Open `index.html` in any modern browser — no build step, no server required.
 - **Reproducible seeds**: type any seed to recreate an exact artwork; the full configuration is mirrored into the URL hash for sharing.
 - **Stills & export**: capture stills into the on-screen gallery — click a still to preview it full-size, reuse its exact seed and settings, or save it. Export PNG at 1×, 2× or 4× (re-rendered at scale, not upscaled), or export **SVG** vector paths with vignette and grain, and hide the UI for a clean view.
 - **Gallery browsing**: inside the preview, use ← / → to step through captures and Esc to close.
+- **Session memory**: your current look and seed are saved locally, so reopening the studio picks up where you left off.
+- **Share link**: Export → Copy link puts the full state-carrying URL on your clipboard.
 - **Pointer & touch**: move the cursor or drag a finger to push particles around.
 - **Responsive**: the studio adapts to phones and tablets with a compact bottom panel and icon-only top bar.
 
