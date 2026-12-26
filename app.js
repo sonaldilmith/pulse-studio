@@ -70,7 +70,7 @@
   const DEFAULTS = {
     palette: 0, speed: 1.2, scale: 1.0, turb: 0.5, push: 0.6,
     count: 900, fadeAmt: 0.06, life: 260, width: 1.3, glow: 0.55,
-    grain: 0.35, colorMode: 0, field: 0, symmetry: 0,
+    grain: 0.35, depth: 0.5, colorMode: 0, field: 0, symmetry: 0,
   };
 
   const PRESETS = [
@@ -154,29 +154,37 @@
     previewTimer = setTimeout(() => { clearCanvas(); paintPreview(50); }, 120);
   }
 
+  const DEPTH_TIERS = 3;
+  const DEPTH_WIDTHS = [0.62, 1, 1.6];
+
   function buildBuckets(pal) {
     const mode = state.colorMode;
-    let colors;
+    let base;
     if (mode === 0) {
-      colors = pal.colors;
+      base = pal.colors;
     } else if (mode === 1) {
-      colors = [];
-      for (let i = 0; i < 24; i++) colors.push(`hsl(${i * 15}, 92%, 62%)`);
+      base = [];
+      for (let i = 0; i < 24; i++) base.push(`hsl(${i * 15}, 92%, 62%)`);
     } else {
-      colors = [pal.colors[0], pal.colors[2]];
+      base = [pal.colors[0], pal.colors[2]];
     }
+    const colors = [];
+    for (const c of base) for (let t = 0; t < DEPTH_TIERS; t++) colors.push(c);
     const buckets = colors.map((color) => (svgRecorder ? svgRecorder.newPath(color) : new Path2D()));
     return { buckets, colors };
   }
 
   function bucketIndex(p) {
     const mode = state.colorMode;
-    if (mode === 0) return p.color;
-    if (mode === 1) {
+    let base;
+    if (mode === 0) base = p.color;
+    else if (mode === 1) {
       const h = ((p.angle / TAU) % 1 + 1) % 1;
-      return (h * 24) | 0;
-    }
-    return p.color & 1;
+      base = (h * 24) | 0;
+    } else base = p.color & 1;
+    const v = 0.5 + (p.depth - 0.5) * state.depth;
+    const tier = v < 1 / 3 ? 0 : v < 2 / 3 ? 1 : 2;
+    return base * DEPTH_TIERS + tier;
   }
 
   function makeParticle() {
@@ -189,6 +197,7 @@
       age: (rnd() * state.life) | 0,
       life: state.life * (0.6 + rnd() * 0.9),
       color: (rnd() * PALETTES[state.palette].colors.length) | 0,
+      depth: rnd(),
       angle,
     };
   }
@@ -347,15 +356,16 @@
 
     // Glow without shadowBlur: a wide, faint pass underneath a crisp pass.
     for (let c = 0; c < buckets.length; c++) {
+      const w = lw * DEPTH_WIDTHS[c % DEPTH_TIERS];
       ctx.strokeStyle = bucketColors[c];
       if (glow > 0.02) {
-        ctx.lineWidth = lw * 4.5;
+        ctx.lineWidth = w * 4.5;
         ctx.globalAlpha = 0.045 * glow;
         ctx.stroke(buckets[c]);
-        ctx.lineWidth = lw * 2.2;
+        ctx.lineWidth = w * 2.2;
         ctx.globalAlpha = 0.11 * glow;
         ctx.stroke(buckets[c]);
-        ctx.lineWidth = lw;
+        ctx.lineWidth = w;
       }
       ctx.globalAlpha = 0.85;
       ctx.stroke(buckets[c]);
@@ -472,7 +482,7 @@
   }
 
   const LOOK_KEYS = ['palette', 'speed', 'scale', 'turb', 'push', 'count', 'fadeAmt', 'life',
-    'width', 'glow', 'grain', 'colorMode', 'field', 'symmetry'];
+    'width', 'glow', 'grain', 'depth', 'colorMode', 'field', 'symmetry'];
   let savedLooks = [];
 
   function loadLooks() {
@@ -598,6 +608,7 @@
       for (const p of particles) p.life = state.life * (0.6 + Math.random() * 0.9);
     }));
     refreshers.push(bindSlider('rng-width', 'out-width', 'width', (v) => v.toFixed(2)));
+    refreshers.push(bindSlider('rng-depth', 'out-depth', 'depth', (v) => v.toFixed(2)));
     refreshers.push(bindSlider('rng-glow', 'out-glow', 'glow', (v) => v.toFixed(2)));
     refreshers.push(bindSlider('rng-grain', 'out-grain', 'grain', (v) => v.toFixed(2)));
   }
@@ -786,12 +797,13 @@
     const px = (n) => Math.round(n * 10) / 10;
     const amt = (n) => Math.round(n * 1000) / 1000;
     const g = state.grain;
-    const lw = state.width;
+    const lwBase = state.width;
 
     let defs = '';
     let strokes = '';
     rec.buckets.forEach((segs, i) => {
       if (!segs.length) return;
+      const lw = lwBase * DEPTH_WIDTHS[i % DEPTH_TIERS];
       let d = '';
       for (let k = 0; k < segs.length; k += 4) {
         d += `M${px(segs[k])} ${px(segs[k + 1])}L${px(segs[k + 2])} ${px(segs[k + 3])}`;
@@ -980,7 +992,7 @@
 
   /* ------------------------------ share state ------------------------------ */
   const SHARE_KEYS = ['palette', 'speed', 'scale', 'turb', 'push', 'count', 'fadeAmt', 'life',
-    'width', 'glow', 'grain', 'colorMode', 'field', 'symmetry', 'seed'];
+    'width', 'glow', 'grain', 'depth', 'colorMode', 'field', 'symmetry', 'seed'];
 
   function syncHash() {
     const out = {};
@@ -1003,7 +1015,7 @@
   const LIMITS = {
     palette: [0, PALETTES.length - 1], speed: [0.1, 4], scale: [0.2, 4], turb: [0, 2], push: [0, 1],
     count: [100, 4000], fadeAmt: [0.01, 0.3], life: [40, 900], width: [0.4, 5], glow: [0, 1],
-    grain: [0, 1], colorMode: [0, 2], field: [0, FIELD_COUNT - 1], symmetry: [0, 3], seed: [0, 999999],
+    grain: [0, 1], depth: [0, 1], colorMode: [0, 2], field: [0, FIELD_COUNT - 1], symmetry: [0, 3], seed: [0, 999999],
   };
   const INT_KEYS = new Set(['palette', 'count', 'colorMode', 'field', 'symmetry', 'seed']);
 
