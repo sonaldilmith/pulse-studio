@@ -13,7 +13,8 @@ Open `index.html` in any modern browser — no build step, no server required.
 - **Saved looks**: save the current settings as a reusable chip in the browser (`+ Save look`); right-click a saved chip to remove it.
 - **Shuffle**: one click (or `X`) rolls a curated combination of field, palette, symmetry and motion settings.
 - **Reproducible seeds**: type any seed to recreate an exact artwork; the full configuration is mirrored into the URL hash for sharing.
-- **Stills & export**: capture stills into the on-screen gallery, export PNG at 1×, 2× or 4× (re-rendered at scale, not upscaled), and hide the UI for a clean view.
+- **Stills & export**: capture stills into the on-screen gallery — click a still to preview it full-size, reuse its exact seed and settings, or save it. Export PNG at 1×, 2× or 4× (re-rendered at scale, not upscaled), and hide the UI for a clean view.
+- **Gallery browsing**: inside the preview, use ← / → to step through captures and Esc to close.
 - **Pointer interaction**: move the cursor to push particles around.
 
 ## Controls

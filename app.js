@@ -725,8 +725,22 @@
     toastTimer = setTimeout(() => el.classList.remove('show'), 1600);
   }
 
+  function snapshotSettings() {
+    const values = {};
+    for (const k of LOOK_KEYS) values[k] = state[k];
+    return values;
+  }
+
+  function settingsSummary(values, seed) {
+    const parts = [`seed ${String(seed).padStart(4, '0')}`, PALETTES[values.palette].name, FIELD_NAMES[values.field]];
+    if (values.symmetry > 0) parts.push(['', 'Mirror', 'Quad', 'Kaleido'][values.symmetry]);
+    if (values.colorMode > 0) parts.push(['', 'Spectrum', 'Duotone'][values.colorMode]);
+    return parts.join(' · ');
+  }
+
   function captureStill() {
     const seed = state.seed;
+    const values = snapshotSettings();
     canvas.toBlob((blob) => {
       if (!blob) return;
       const url = URL.createObjectURL(blob);
@@ -736,8 +750,11 @@
       tc.width = tw; tc.height = th;
       tc.getContext('2d').drawImage(canvas, 0, 0, tw, th);
 
-      captures.unshift({ url, thumb: tc.toDataURL('image/jpeg', 0.78), seed, name: `pulse-${seed}.png` });
-      if (captures.length > 10) URL.revokeObjectURL(captures.pop().url);
+      captures.unshift({ url, thumb: tc.toDataURL('image/jpeg', 0.78), seed, name: `pulse-${seed}.png`, values });
+      if (captures.length > 10) {
+        URL.revokeObjectURL(captures.pop().url);
+        if (lightboxIndex >= captures.length) closeLightbox();
+      }
       renderGallery();
       toast(`Captured · seed ${seed}`);
     }, 'image/png');
@@ -753,26 +770,80 @@
 
       const img = document.createElement('button');
       img.className = 'shot-img';
-      img.title = `Save ${c.name}`;
-      img.setAttribute('aria-label', `Save ${c.name}`);
+      img.title = `Preview still · seed ${c.seed}`;
+      img.setAttribute('aria-label', `Preview still from seed ${c.seed}`);
       img.style.backgroundImage = `url(${c.thumb})`;
-      img.addEventListener('click', () => downloadURL(c.url, c.name));
+      img.addEventListener('click', () => openLightbox(i));
+
+      const actions = document.createElement('div');
+      actions.className = 'shot-actions';
+
+      const dl = document.createElement('button');
+      dl.className = 'shot-btn';
+      dl.title = `Save ${c.name}`;
+      dl.setAttribute('aria-label', `Save ${c.name}`);
+      dl.innerHTML = '<svg viewBox="0 0 24 24"><path d="M12 4v11m0 0l-4-4m4 4l4-4M5 19h14"/></svg>';
+      dl.addEventListener('click', () => downloadURL(c.url, c.name));
 
       const del = document.createElement('button');
-      del.className = 'shot-del';
+      del.className = 'shot-btn';
       del.textContent = '×';
+      del.title = 'Remove still';
       del.setAttribute('aria-label', 'Remove still');
       del.addEventListener('click', () => {
         URL.revokeObjectURL(captures[i].url);
         captures.splice(i, 1);
+        closeLightbox();
         renderGallery();
       });
 
+      actions.appendChild(dl);
+      actions.appendChild(del);
       tile.appendChild(img);
-      tile.appendChild(del);
+      tile.appendChild(actions);
       strip.appendChild(tile);
     });
   }
+
+  /* -------------------------------- lightbox ------------------------------- */
+  let lightboxIndex = -1;
+  const lightbox = $('lightbox');
+
+  function openLightbox(index) {
+    const c = captures[index];
+    if (!c) return;
+    lightboxIndex = index;
+    $('lightbox-img').src = c.url;
+    $('lightbox-info').textContent = settingsSummary(c.values, c.seed);
+    lightbox.hidden = false;
+  }
+
+  function closeLightbox() {
+    lightbox.hidden = true;
+    lightboxIndex = -1;
+    $('lightbox-img').removeAttribute('src');
+  }
+
+  function stepLightbox(dir) {
+    if (lightboxIndex < 0) return;
+    const next = lightboxIndex + dir;
+    if (next >= 0 && next < captures.length) openLightbox(next);
+  }
+
+  $('lb-close').addEventListener('click', closeLightbox);
+  lightbox.addEventListener('click', (e) => { if (e.target === lightbox) closeLightbox(); });
+  $('lb-save').addEventListener('click', () => {
+    const c = captures[lightboxIndex];
+    if (c) downloadURL(c.url, c.name);
+  });
+  $('lb-reuse').addEventListener('click', () => {
+    const c = captures[lightboxIndex];
+    if (!c) return;
+    applyPreset({ name: c.name, ...c.values });
+    setSeed(c.seed);
+    closeLightbox();
+    toast(`Restored · seed ${c.seed}`);
+  });
 
   /* ------------------------------ share state ------------------------------ */
   const SHARE_KEYS = ['palette', 'speed', 'scale', 'turb', 'push', 'count', 'fadeAmt', 'life',
@@ -868,6 +939,12 @@
 
   window.addEventListener('keydown', (e) => {
     if (e.target instanceof Element && e.target.matches('input, textarea')) return;
+    if (!lightbox.hidden) {
+      if (e.key === 'Escape') closeLightbox();
+      if (e.key === 'ArrowLeft') { e.preventDefault(); stepLightbox(-1); }
+      if (e.key === 'ArrowRight') { e.preventDefault(); stepLightbox(1); }
+      return;
+    }
     if (e.code === 'Space') { e.preventDefault(); togglePlay(); }
     if (e.key === 'r' || e.key === 'R') reseed();
     if (e.key === 'x' || e.key === 'X') shuffle();
