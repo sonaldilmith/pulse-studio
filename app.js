@@ -66,6 +66,19 @@
     { name: 'Dusk',   bg: '#0a0612', colors: ['#ff9e64', '#ff6b9d', '#a78bfa', '#fbbf24', '#f472b6'] },
   ];
 
+  const BASE_PALETTE_COUNT = PALETTES.length;
+  try {
+    const savedPalettes = JSON.parse(localStorage.getItem('pulse.palettes') || '[]');
+    if (Array.isArray(savedPalettes)) {
+      for (const p of savedPalettes) {
+        if (p && typeof p.name === 'string' && typeof p.bg === 'string' &&
+            Array.isArray(p.colors) && p.colors.length >= 5) {
+          PALETTES.push({ name: p.name, bg: p.bg, colors: p.colors.slice(0, 5) });
+        }
+      }
+    }
+  } catch (e) { /* storage unavailable */ }
+
   /* --------------------------------- config --------------------------------- */
   const DEFAULTS = {
     palette: 0, speed: 1.2, scale: 1.0, turb: 0.5, push: 0.6,
@@ -469,7 +482,7 @@
     PALETTES.forEach((p, i) => {
       const el = document.createElement('button');
       el.className = 'swatch' + (i === state.palette ? ' active' : '');
-      el.title = p.name;
+      el.title = i >= BASE_PALETTE_COUNT ? `${p.name} — right-click to remove` : p.name;
       el.setAttribute('aria-label', `${p.name} palette`);
       el.setAttribute('aria-pressed', i === state.palette ? 'true' : 'false');
       el.style.background = `linear-gradient(135deg, ${p.colors[0]}, ${p.colors[2]}, ${p.colors[4]})`;
@@ -482,8 +495,64 @@
         paintPreview();
         scheduleHash();
       });
+      if (i >= BASE_PALETTE_COUNT) {
+        el.addEventListener('contextmenu', (e) => {
+          e.preventDefault();
+          PALETTES.splice(i, 1);
+          persistPalettes();
+          if (state.palette >= PALETTES.length) state.palette = 0;
+          buildPalettes();
+          syncSwatches();
+          resyncColors();
+          clearCanvas();
+          paintPreview();
+          toast(`Removed ${p.name}`);
+          scheduleHash();
+        });
+      }
       grid.appendChild(el);
     });
+    const add = document.createElement('button');
+    add.className = 'swatch add-swatch';
+    add.textContent = '+';
+    add.title = 'New custom palette';
+    add.setAttribute('aria-label', 'New custom palette');
+    add.addEventListener('click', () => {
+      $('palette-builder').hidden = !$('palette-builder').hidden;
+    });
+    grid.appendChild(add);
+  }
+
+  function mixHex(a, b, t) {
+    const A = hexToRgb(a), B = hexToRgb(b);
+    return '#' + A.map((v, i) => Math.round(v + (B[i] - v) * t).toString(16).padStart(2, '0')).join('');
+  }
+
+  function persistPalettes() {
+    try {
+      localStorage.setItem('pulse.palettes', JSON.stringify(PALETTES.slice(BASE_PALETTE_COUNT)));
+    } catch (e) { /* storage unavailable */ }
+  }
+
+  function addCustomPalette() {
+    const a = $('pb-a').value, b = $('pb-b').value;
+    const pal = {
+      name: `Custom ${PALETTES.length - BASE_PALETTE_COUNT + 1}`,
+      bg: mixHex('#05050a', mixHex(a, b, 0.5), 0.08),
+      colors: [a, mixHex(a, b, 0.25), mixHex(a, b, 0.5), mixHex(a, b, 0.75), b],
+    };
+    PALETTES.push(pal);
+    persistPalettes();
+    state.palette = PALETTES.length - 1;
+    buildPalettes();
+    syncSwatches();
+    clearPresetSelection();
+    resyncColors();
+    clearCanvas();
+    paintPreview();
+    $('palette-builder').hidden = true;
+    toast(`Added ${pal.name}`);
+    scheduleHash();
   }
 
   function buildPresets() {
@@ -1301,6 +1370,7 @@
     if (!exportMenu.hidden && !(e.target instanceof Element && e.target.closest('.export-wrap'))) closeExportMenu();
   });
   $('btn-save-look').addEventListener('click', saveLook);
+  $('pb-add').addEventListener('click', addCustomPalette);
   $('btn-seed-random').addEventListener('click', reseed);
   $('btn-seed-prev').addEventListener('click', () => stepSeed(-1));
   $('btn-seed-next').addEventListener('click', () => stepSeed(1));

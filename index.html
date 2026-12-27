@@ -83,6 +83,13 @@
       <section class="group">
         <label class="group-title">Palette</label>
         <div class="palette-grid" id="palette-grid"></div>
+        <div class="palette-builder" id="palette-builder" hidden>
+          <div class="pb-colors">
+            <label class="pb-pick"><input type="color" id="pb-a" value="#7c5cff" /><span>Start</span></label>
+            <label class="pb-pick"><input type="color" id="pb-b" value="#22d3ee" /><span>End</span></label>
+          </div>
+          <button id="pb-add" class="ghost-btn">Add palette</button>
+        </div>
       </section>
 
       <div class="tabs" id="panel-tabs" role="tablist" aria-label="Parameter groups">
