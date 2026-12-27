@@ -75,15 +75,15 @@
 
   const PRESETS = [
     { name: 'Drift',   ...DEFAULTS },
-    { name: 'Storm',   ...DEFAULTS, palette: 1, speed: 2.6, scale: 1.8, turb: 1.2, push: 0.9, count: 1400, fadeAmt: 0.03,  life: 180, width: 0.9, glow: 0.35, field: 1 },
-    { name: 'Solar',   ...DEFAULTS, palette: 2, speed: 0.8, scale: 0.7, turb: 0.3, push: 0.4, count: 1500, fadeAmt: 0.02,  life: 520, width: 1.6, glow: 0.85, field: 3, symmetry: 3 },
-    { name: 'Etch',    ...DEFAULTS, palette: 4, speed: 1.5, scale: 1.4, turb: 0.9, push: 0.5, count: 600,  fadeAmt: 0.012, life: 420, width: 0.8, glow: 0.1, symmetry: 1 },
-    { name: 'Meadow',  ...DEFAULTS, palette: 3, speed: 1.0, scale: 1.1, turb: 0.45, push: 0.5, count: 1100, fadeAmt: 0.045, life: 300, width: 1.2, glow: 0.45, field: 2, symmetry: 2 },
-    { name: 'Aurora',  ...DEFAULTS, palette: 2, speed: 1.0, scale: 0.9, turb: 0.8, push: 0.5, count: 1600, fadeAmt: 0.025, life: 360, width: 1.1, glow: 0.85, field: 3 },
+    { name: 'Storm',   ...DEFAULTS, palette: 1, speed: 2.6, scale: 1.8, turb: 1.2, push: 0.9, count: 1400, fadeAmt: 0.03,  life: 180, width: 0.9, glow: 0.35, depth: 0.85, field: 1 },
+    { name: 'Solar',   ...DEFAULTS, palette: 2, speed: 0.8, scale: 0.7, turb: 0.3, push: 0.4, count: 1500, fadeAmt: 0.02,  life: 520, width: 1.6, glow: 0.85, depth: 0.6, field: 3, symmetry: 3, colorMode: 3 },
+    { name: 'Etch',    ...DEFAULTS, palette: 4, speed: 1.5, scale: 1.4, turb: 0.9, push: 0.5, count: 600,  fadeAmt: 0.012, life: 420, width: 0.8, glow: 0.1, depth: 0.2, symmetry: 1 },
+    { name: 'Meadow',  ...DEFAULTS, palette: 3, speed: 1.0, scale: 1.1, turb: 0.45, push: 0.5, count: 1100, fadeAmt: 0.045, life: 300, width: 1.2, glow: 0.45, depth: 0.55, field: 2, symmetry: 2 },
+    { name: 'Aurora',  ...DEFAULTS, palette: 2, speed: 1.0, scale: 0.9, turb: 0.8, push: 0.5, count: 1600, fadeAmt: 0.025, life: 360, width: 1.1, glow: 0.85, depth: 0.8, field: 3 },
     { name: 'Prism',   ...DEFAULTS, palette: 5, speed: 1.3, scale: 1.2, turb: 0.55, push: 0.6, count: 1200, fadeAmt: 0.04, life: 280, width: 1.0, glow: 0.5, field: 4, symmetry: 2, colorMode: 1 },
-    { name: 'Bloom',   ...DEFAULTS, palette: 6, speed: 1.1, scale: 0.9, turb: 0.4, push: 0.5, count: 1200, fadeAmt: 0.035, life: 320, width: 1.2, glow: 0.65, field: 2, symmetry: 2 },
-    { name: 'Acid',    ...DEFAULTS, palette: 7, speed: 2.1, scale: 1.6, turb: 1.0, push: 0.8, count: 1500, fadeAmt: 0.02, life: 200, width: 0.9, glow: 0.7, field: 1 },
-    { name: 'Nova',    ...DEFAULTS, palette: 8, speed: 1.4, scale: 1.0, turb: 0.6, push: 0.6, count: 1600, fadeAmt: 0.025, life: 300, width: 1.1, glow: 0.8, field: 5 },
+    { name: 'Bloom',   ...DEFAULTS, palette: 6, speed: 1.1, scale: 0.9, turb: 0.4, push: 0.5, count: 1200, fadeAmt: 0.035, life: 320, width: 1.2, glow: 0.65, depth: 0.7, field: 2, symmetry: 2 },
+    { name: 'Acid',    ...DEFAULTS, palette: 7, speed: 2.1, scale: 1.6, turb: 1.0, push: 0.8, count: 1500, fadeAmt: 0.02, life: 200, width: 0.9, glow: 0.7, depth: 0.9, field: 1 },
+    { name: 'Nova',    ...DEFAULTS, palette: 8, speed: 1.4, scale: 1.0, turb: 0.6, push: 0.6, count: 1600, fadeAmt: 0.025, life: 300, width: 1.1, glow: 0.8, depth: 0.65, field: 5 },
   ];
 
   const FIELD_NAMES = ['Flow', 'Vortex', 'Waves', 'Curl', 'Ripple', 'Galaxy'];
@@ -165,6 +165,8 @@
     } else if (mode === 1) {
       base = [];
       for (let i = 0; i < 24; i++) base.push(`hsl(${i * 15}, 92%, 62%)`);
+    } else if (mode === 3) {
+      base = pal.colors;
     } else {
       base = [pal.colors[0], pal.colors[2]];
     }
@@ -181,6 +183,11 @@
     else if (mode === 1) {
       const h = ((p.angle / TAU) % 1 + 1) % 1;
       base = (h * 24) | 0;
+    } else if (mode === 3) {
+      const dx = p.x - W * 0.5, dy = p.y - H * 0.5;
+      const r = Math.sqrt(dx * dx + dy * dy) / (0.5 * Math.sqrt(W * W + H * H));
+      const n = PALETTES[state.palette].colors.length;
+      base = Math.min(n - 1, (((r * 2.2) % 1) * n) | 0);
     } else base = p.color & 1;
     const v = 0.5 + (p.depth - 0.5) * state.depth;
     const tier = v < 1 / 3 ? 0 : v < 2 / 3 ? 1 : 2;
@@ -910,7 +917,7 @@
   function settingsSummary(values, seed) {
     const parts = [`seed ${String(seed).padStart(4, '0')}`, PALETTES[values.palette].name, FIELD_NAMES[values.field]];
     if (values.symmetry > 0) parts.push(['', 'Mirror', 'Quad', 'Kaleido'][values.symmetry]);
-    if (values.colorMode > 0) parts.push(['', 'Spectrum', 'Duotone'][values.colorMode]);
+    if (values.colorMode > 0) parts.push(['', 'Spectrum', 'Duotone', 'Bands'][values.colorMode]);
     return parts.join(' · ');
   }
 
@@ -1093,7 +1100,7 @@
   const LIMITS = {
     palette: [0, PALETTES.length - 1], speed: [0.1, 4], scale: [0.2, 4], turb: [0, 2], push: [0, 1],
     count: [100, 4000], fadeAmt: [0.01, 0.3], life: [40, 900], width: [0.4, 5], glow: [0, 1],
-    grain: [0, 1], depth: [0, 1], colorMode: [0, 2], field: [0, FIELD_COUNT - 1], symmetry: [0, 3], seed: [0, 999999],
+    grain: [0, 1], depth: [0, 1], colorMode: [0, 3], field: [0, FIELD_COUNT - 1], symmetry: [0, 3], seed: [0, 999999],
   };
   const INT_KEYS = new Set(['palette', 'count', 'colorMode', 'field', 'symmetry', 'seed']);
 

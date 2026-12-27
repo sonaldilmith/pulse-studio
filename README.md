@@ -10,7 +10,7 @@ Open `index.html` in any modern browser — no build step, no server required.
 
 - **Six motion fields**: Flow, Vortex, Waves, Curl, Ripple (interfering wave sources) and Galaxy (spiral arms with inward pull).
 - **Symmetry**: Off, Mirror, Quad and 6-fold Kaleidoscope.
-- **Colour modes**: Palette, Spectrum and Duotone, across ten hand-tuned palettes.
+- **Colour modes**: Palette, Spectrum, Duotone and Bands (colours radiating from the centre), across ten hand-tuned palettes.
 - **Depth**: a slider that mixes thin background trails with bold foreground streaks for a layered look.
 - **Curated presets**: Drift, Storm, Solar, Etch, Meadow, Aurora, Prism, Bloom, Acid and Nova.
 - **Saved looks**: save the current settings as a reusable chip in the browser (`+ Save look`); right-click a saved chip to remove it.
