@@ -445,6 +445,12 @@ input[type="range"]::-moz-range-thumb {
   transition: color .15s ease, border-color .15s ease, background .15s ease;
 }
 .help-btn:hover { color: var(--text); border-color: rgba(124, 92, 255, 0.6); background: rgba(124, 92, 255, 0.16); }
+.help-btn.active {
+  color: #fff;
+  background: linear-gradient(135deg, rgba(124, 92, 255, 0.85), rgba(34, 211, 238, 0.7));
+  border-color: transparent;
+  box-shadow: 0 0 12px -2px var(--accent);
+}
 .help {
   position: fixed; inset: 0;
   display: grid; place-items: center;

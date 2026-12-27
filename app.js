@@ -116,6 +116,7 @@
   let ctx = canvas.getContext('2d');
 
   let W = 0, H = 0, DPR = 1;
+  let dprCap = 2;
   let pxScale = 1;
   let svgRecorder = null;
   let noise = makeNoise(state.seed);
@@ -123,7 +124,7 @@
   let rnd = mulberry32(state.seed);
 
   function resize() {
-    DPR = Math.min(window.devicePixelRatio || 1, 2);
+    DPR = Math.min(window.devicePixelRatio || 1, dprCap);
     W = canvas.clientWidth;
     H = canvas.clientHeight;
     canvas.width = Math.floor(W * DPR);
@@ -431,6 +432,7 @@
   /* ---------------------------------- loop ---------------------------------- */
   let last = performance.now();
   let fpsAccum = 0, fpsFrames = 0, fpsTimer = 0;
+  let slowWindows = 0;
 
   function frame(now) {
     const dt = Math.min(now - last, 64);
@@ -441,9 +443,19 @@
     fpsAccum += dt; fpsFrames++;
     fpsTimer += dt;
     if (fpsTimer > 500) {
-      $('fps').textContent = state.paused
-        ? 'paused'
-        : `${Math.round(1000 / (fpsAccum / fpsFrames))} fps`;
+      const fps = 1000 / (fpsAccum / fpsFrames);
+      $('fps').textContent = state.paused ? 'paused' : `${Math.round(fps)} fps`;
+      if (!state.paused && fps < 26 && dprCap > 1 && (window.devicePixelRatio || 1) > 1) {
+        slowWindows++;
+        if (slowWindows >= 3) {
+          dprCap = 1;
+          slowWindows = 0;
+          resize();
+          toast('Lowered resolution to keep things smooth');
+        }
+      } else {
+        slowWindows = 0;
+      }
       fpsAccum = 0; fpsFrames = 0; fpsTimer = 0;
     }
 
@@ -481,6 +493,7 @@
       const btn = document.createElement('button');
       btn.className = 'preset-chip' + (i === 0 ? ' active' : '');
       btn.textContent = preset.name;
+      btn.title = `${preset.name} — ${PALETTES[preset.palette].name} · ${FIELD_NAMES[preset.field]}`;
       btn.addEventListener('click', () => {
         document.querySelectorAll('.preset-chip').forEach((c, k) => c.classList.toggle('active', k === i));
         applyPreset(preset);
@@ -1074,6 +1087,24 @@
   }
   $('btn-fullscreen').addEventListener('click', toggleFullscreen);
 
+  let autoTimer = null;
+  let autoTick = 0;
+  function toggleAuto() {
+    if (autoTimer) {
+      clearInterval(autoTimer);
+      autoTimer = null;
+    } else {
+      autoTimer = setInterval(() => {
+        autoTick++;
+        if (autoTick % 4 === 0) shuffle();
+        else stepSeed(1 + ((Math.random() * 8) | 0));
+      }, 12000);
+    }
+    $('btn-auto').classList.toggle('active', !!autoTimer);
+    toast(autoTimer ? 'Live mode on — evolving every 12 s' : 'Live mode off');
+  }
+  $('btn-auto').addEventListener('click', toggleAuto);
+
   /* ------------------------------ share state ------------------------------ */
   const SHARE_KEYS = ['palette', 'speed', 'scale', 'turb', 'push', 'count', 'fadeAmt', 'life',
     'width', 'glow', 'grain', 'depth', 'colorMode', 'field', 'symmetry', 'seed'];
@@ -1290,6 +1321,7 @@
     if (e.key === '[') stepSeed(-1);
     if (e.key === ']') stepSeed(1);
     if (e.key === 'x' || e.key === 'X') shuffle();
+    if (e.key === 'a' || e.key === 'A') toggleAuto();
     if (e.key === 'c' || e.key === 'C') captureStill();
     if (e.key === 'f' || e.key === 'F') toggleFullscreen();
     if (e.key === 's' || e.key === 'S') exportPNG();

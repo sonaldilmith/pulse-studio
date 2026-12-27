@@ -15,6 +15,7 @@ Open `index.html` in any modern browser — no build step, no server required.
 - **Curated presets**: Drift, Storm, Solar, Etch, Meadow, Aurora, Prism, Bloom, Acid and Nova.
 - **Saved looks**: save the current settings as a reusable chip in the browser (`+ Save look`); right-click a saved chip to remove it.
 - **Shuffle**: one click (or `X`) rolls a curated combination of field, palette, symmetry and motion settings.
+- **Live mode**: press the ✦ toggle (or `A`) and the studio slowly evolves — stepping seeds and shuffling every 12 seconds, ideal for an ambient display.
 - **Reproducible seeds**: type any seed to recreate an exact artwork; the full configuration is mirrored into the URL hash for sharing.
 - **Stills & export**: capture stills into the on-screen gallery — click a still to preview it full-size, reuse its exact seed and settings, or save it. Export PNG at 1×, 2× or 4× (re-rendered at scale, not upscaled), re-frame as a **Square 1:1 (2048²)** or **Portrait 4:5 (1600×2000)** poster, or export **SVG** vector paths with vignette and grain. Hide the UI for a clean view.
 - **Gallery browsing**: inside the preview, use ← / → to step through captures and Esc to close.
@@ -35,6 +36,7 @@ Open `index.html` in any modern browser — no build step, no server required.
 | `R` | New random seed |
 | `[` / `]` | Previous / next seed |
 | `X` | Shuffle parameters |
+| `A` | Toggle live evolve mode |
 | `C` | Capture still |
 | `S` | Export PNG |
 | `F` | Toggle fullscreen |
