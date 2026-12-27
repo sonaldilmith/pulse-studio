@@ -893,7 +893,46 @@
     if (!blob) return;
     const url = URL.createObjectURL(blob);
     downloadURL(url, name);
-    setTimeout(() => URL.revokeObjectURL(url), 4000);
+    setTimeout(() => URL.revokeObjectURL(url), 10000);
+  }
+
+  let recording = false;
+  function recordClip(seconds = 8) {
+    if (recording) return;
+    if (!window.MediaRecorder || !canvas.captureStream) {
+      toast('Video capture is not supported in this browser');
+      return;
+    }
+    const mime = ['video/webm;codecs=vp9', 'video/webm;codecs=vp8', 'video/webm']
+      .find((t) => MediaRecorder.isTypeSupported(t));
+    if (!mime) {
+      toast('Video capture is not supported in this browser');
+      return;
+    }
+    try {
+      const stream = canvas.captureStream(30);
+      const rec = new MediaRecorder(stream, { mimeType: mime, videoBitsPerSecond: 8000000 });
+      const chunks = [];
+      rec.ondataavailable = (e) => { if (e.data && e.data.size) chunks.push(e.data); };
+      rec.onstop = () => {
+        recording = false;
+        stream.getTracks().forEach((t) => t.stop());
+        deliverBlob(new Blob(chunks, { type: 'video/webm' }), `pulse-${state.seed}.webm`);
+        toast('Clip saved');
+      };
+      rec.onerror = () => {
+        recording = false;
+        stream.getTracks().forEach((t) => t.stop());
+        toast('Recording failed');
+      };
+      rec.start();
+      recording = true;
+      toast(`Recording ${seconds} s clip…`);
+      setTimeout(() => { if (rec.state !== 'inactive') rec.stop(); }, seconds * 1000);
+    } catch (e) {
+      recording = false;
+      toast('Recording failed');
+    }
   }
 
   function exportPNG(scale = 1) {
@@ -1427,6 +1466,7 @@
     btn.addEventListener('click', () => {
       closeExportMenu();
       if (btn.dataset.action === 'copy') copyLink();
+      else if (btn.dataset.action === 'record') recordClip();
       else if (btn.dataset.frame) exportFramed(btn.dataset.frame);
       else if (btn.dataset.format === 'svg') exportSVG();
       else exportPNG(parseInt(btn.dataset.scale, 10));
