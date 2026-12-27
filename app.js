@@ -1008,6 +1008,66 @@
   const captures = [];
   let toastTimer = null;
 
+  /* Captures persist in IndexedDB so the gallery survives a reload. */
+  const GALLERY_DB = 'pulse-gallery';
+  let galleryDB = null;
+
+  function openGalleryDB() {
+    return new Promise((resolve) => {
+      if (galleryDB) return resolve(galleryDB);
+      if (!('indexedDB' in window)) return resolve(null);
+      try {
+        const req = indexedDB.open(GALLERY_DB, 1);
+        req.onupgradeneeded = () => {
+          const db = req.result;
+          if (!db.objectStoreNames.contains('captures')) db.createObjectStore('captures', { keyPath: 'id' });
+        };
+        req.onsuccess = () => { galleryDB = req.result; resolve(galleryDB); };
+        req.onerror = () => resolve(null);
+      } catch (e) { resolve(null); }
+    });
+  }
+
+  async function saveCaptureRecord(rec) {
+    const db = await openGalleryDB();
+    if (!db) return;
+    try {
+      db.transaction('captures', 'readwrite').objectStore('captures').put(rec);
+    } catch (e) { /* storage unavailable */ }
+  }
+
+  async function deleteCaptureRecord(id) {
+    const db = await openGalleryDB();
+    if (!db) return;
+    try {
+      db.transaction('captures', 'readwrite').objectStore('captures').delete(id);
+    } catch (e) { /* storage unavailable */ }
+  }
+
+  async function hydrateGallery() {
+    const db = await openGalleryDB();
+    if (!db) return;
+    try {
+      const req = db.transaction('captures', 'readonly').objectStore('captures').getAll();
+      req.onsuccess = async () => {
+        const rows = (req.result || []).sort((a, b) => b.id - a.id).slice(0, 10);
+        for (const row of rows) {
+          if (!row.blob) continue;
+          const url = URL.createObjectURL(row.blob);
+          const img = new Image();
+          img.src = url;
+          await img.decode().catch(() => {});
+          const tw = 150, th = Math.max(1, Math.round(tw * (img.naturalHeight || 84) / (img.naturalWidth || 150)));
+          const tc = document.createElement('canvas');
+          tc.width = tw; tc.height = th;
+          tc.getContext('2d').drawImage(img, 0, 0, tw, th);
+          captures.push({ id: row.id, url, thumb: tc.toDataURL('image/jpeg', 0.78), seed: row.seed, name: row.name, values: row.values });
+        }
+        if (captures.length) renderGallery();
+      };
+    } catch (e) { /* storage unavailable */ }
+  }
+
   function toast(msg) {
     const el = $('toast');
     el.textContent = msg;
@@ -1035,15 +1095,20 @@
     canvas.toBlob((blob) => {
       if (!blob) return;
       const url = URL.createObjectURL(blob);
+      const id = Date.now() * 1000 + ((Math.random() * 1000) | 0);
 
       const tw = 150, th = Math.max(1, Math.round(tw * H / W));
       const tc = document.createElement('canvas');
       tc.width = tw; tc.height = th;
       tc.getContext('2d').drawImage(canvas, 0, 0, tw, th);
 
-      captures.unshift({ url, thumb: tc.toDataURL('image/jpeg', 0.78), seed, name: `pulse-${seed}.png`, values });
+      const rec = { id, url, thumb: tc.toDataURL('image/jpeg', 0.78), seed, name: `pulse-${seed}.png`, values };
+      captures.unshift(rec);
+      saveCaptureRecord({ id, blob, seed, name: rec.name, values });
       if (captures.length > 10) {
-        URL.revokeObjectURL(captures.pop().url);
+        const dropped = captures.pop();
+        URL.revokeObjectURL(dropped.url);
+        deleteCaptureRecord(dropped.id);
         if (lightboxIndex >= captures.length) closeLightbox();
       }
       renderGallery();
@@ -1083,6 +1148,7 @@
       del.setAttribute('aria-label', 'Remove still');
       del.addEventListener('click', () => {
         URL.revokeObjectURL(captures[i].url);
+        deleteCaptureRecord(captures[i].id);
         captures.splice(i, 1);
         closeLightbox();
         renderGallery();
@@ -1440,6 +1506,7 @@
   if (!readHash()) readSession();
   noise = makeNoise(state.seed);
   loadLooks();
+  hydrateGallery();
   buildPresets();
   if (!Object.keys(DEFAULTS).every((k) => state[k] === DEFAULTS[k])) clearPresetSelection();
   buildPalettes();
