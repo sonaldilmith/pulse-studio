@@ -1345,21 +1345,21 @@
   }
 
   /* --------------------------------- history -------------------------------- */
-  const history = [];
+  const undoStack = [];
   let historyIndex = -1;
 
   function syncHistoryButtons() {
     $('btn-undo').disabled = historyIndex <= 0;
-    $('btn-redo').disabled = historyIndex >= history.length - 1;
+    $('btn-redo').disabled = historyIndex >= undoStack.length - 1;
   }
 
   function recordHistory() {
     const snap = JSON.stringify((() => { const o = {}; for (const k of SHARE_KEYS) o[k] = state[k]; return o; })());
-    if (historyIndex >= 0 && history[historyIndex] === snap) return;
-    history.splice(historyIndex + 1);
-    history.push(snap);
-    if (history.length > 80) history.shift();
-    historyIndex = history.length - 1;
+    if (historyIndex >= 0 && undoStack[historyIndex] === snap) return;
+    undoStack.splice(historyIndex + 1);
+    undoStack.push(snap);
+    if (undoStack.length > 80) undoStack.shift();
+    historyIndex = undoStack.length - 1;
     syncHistoryButtons();
   }
 
@@ -1382,15 +1382,15 @@
   function undo() {
     if (historyIndex <= 0) return;
     historyIndex--;
-    applySnapshot(history[historyIndex]);
+    applySnapshot(undoStack[historyIndex]);
     syncHistoryButtons();
     toast('Undo');
   }
 
   function redo() {
-    if (historyIndex >= history.length - 1) return;
+    if (historyIndex >= undoStack.length - 1) return;
     historyIndex++;
-    applySnapshot(history[historyIndex]);
+    applySnapshot(undoStack[historyIndex]);
     syncHistoryButtons();
     toast('Redo');
   }
