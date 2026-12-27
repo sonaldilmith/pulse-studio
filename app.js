@@ -1530,6 +1530,7 @@
     if (e.key === 'h' || e.key === 'H') document.body.classList.toggle('ui-hidden');
   });
 
+  canvas.addEventListener('contextmenu', (e) => e.preventDefault());
   canvas.addEventListener('pointermove', (e) => {
     pointer.x = e.clientX; pointer.y = e.clientY; pointer.active = true;
   });
@@ -1558,5 +1559,8 @@
   updateSeedLabel();
   recordHistory();
   resize();
+  if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    togglePlay();
+  }
   requestAnimationFrame(frame);
 })();

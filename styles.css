@@ -66,6 +66,10 @@ html, body {
   animation: spin 3.4s linear infinite;
 }
 @keyframes spin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) {
+  .brand-mark::after { animation: none; }
+  .lightbox, .help { animation: none; }
+}
 .brand-text { display: flex; flex-direction: column; line-height: 1.15; }
 .brand-text strong { font-size: 14px; letter-spacing: 0.28em; font-weight: 700; }
 .brand-text span { font-size: 10.5px; color: var(--text-dim); letter-spacing: 0.03em; }
