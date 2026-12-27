@@ -847,7 +847,7 @@
 
   /* Re-run the simulation offscreen at arbitrary dimensions so high-resolution
      and re-framed exports stay sharp instead of being upscaled. */
-  function renderAt(width, height, px) {
+  function renderAt(width, height, px, maxSteps = 900) {
     const keep = { ctx, W, H, noise, rnd, particles, time: state.time, pointerActive: pointer.active };
     const off = document.createElement('canvas');
     off.width = Math.max(1, Math.round(width));
@@ -862,7 +862,7 @@
     spawnAll();
     state.time = 0;
 
-    const steps = Math.min(900, Math.max(220, Math.round(state.life * 1.4)));
+    const steps = Math.min(maxSteps, Math.max(220, Math.round(state.life * 1.4)));
     for (let i = 0; i < steps; i++) step();
 
     ctx = keep.ctx; W = keep.W; H = keep.H;
@@ -874,6 +874,70 @@
 
   function renderStill(scale) {
     return renderAt(Math.round(W * scale), Math.round(H * scale), scale);
+  }
+
+  function exportVariationSheet() {
+    const baseSeed = state.seed;
+    const cellW = 640, cellH = 360, cols = 3, rows = 3;
+    const prevCount = state.count;
+    toast('Rendering 3×3 variations…');
+    setTimeout(async () => {
+      try {
+        const sheet = document.createElement('canvas');
+        sheet.width = cellW * cols;
+        sheet.height = cellH * rows;
+        const sctx = sheet.getContext('2d');
+        sctx.fillStyle = '#0a0a10';
+        sctx.fillRect(0, 0, sheet.width, sheet.height);
+
+        const seeds = [];
+        for (let i = -4; i <= 4; i++) seeds.push((baseSeed + i + 1000000) % 1000000);
+
+        state.count = Math.max(220, Math.round(prevCount * 0.55));
+
+        for (let i = 0; i < seeds.length; i++) {
+          const seed = seeds[i];
+          state.seed = seed;
+          noise = makeNoise(seed);
+          const cell = renderAt(cellW, cellH, cellW / W, 170);
+          const x = (i % cols) * cellW;
+          const y = Math.floor(i / cols) * cellH;
+          sctx.drawImage(cell, x, y);
+
+          sctx.save();
+          sctx.font = '600 15px "JetBrains Mono", monospace';
+          const label = `#${String(seed).padStart(4, '0')}${seed === baseSeed ? '  ●' : ''}`;
+          const tw = sctx.measureText(label).width;
+          sctx.fillStyle = 'rgba(5,5,10,0.6)';
+          sctx.fillRect(x + 12, y + cellH - 40, tw + 20, 26);
+          sctx.fillStyle = 'rgba(255,255,255,0.88)';
+          sctx.textBaseline = 'middle';
+          sctx.fillText(label, x + 22, y + cellH - 27);
+          sctx.restore();
+
+          sctx.strokeStyle = 'rgba(255,255,255,0.08)';
+          sctx.strokeRect(x + 0.5, y + 0.5, cellW - 1, cellH - 1);
+
+          await new Promise((r) => setTimeout(r, 0));
+        }
+
+        state.count = prevCount;
+        state.seed = baseSeed;
+        noise = makeNoise(baseSeed);
+        updateSeedLabel();
+
+        sheet.toBlob((blob) => {
+          deliverBlob(blob, `pulse-${baseSeed}-variations.png`);
+          toast('Variation sheet saved');
+        }, 'image/png');
+      } catch (e) {
+        state.count = prevCount;
+        state.seed = baseSeed;
+        noise = makeNoise(baseSeed);
+        updateSeedLabel();
+        toast('Variation sheet failed');
+      }
+    }, 40);
   }
 
   function exportFramed(kind) {
@@ -1467,6 +1531,7 @@
       closeExportMenu();
       if (btn.dataset.action === 'copy') copyLink();
       else if (btn.dataset.action === 'record') recordClip();
+      else if (btn.dataset.action === 'sheet') exportVariationSheet();
       else if (btn.dataset.frame) exportFramed(btn.dataset.frame);
       else if (btn.dataset.format === 'svg') exportSVG();
       else exportPNG(parseInt(btn.dataset.scale, 10));
