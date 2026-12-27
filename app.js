@@ -600,6 +600,32 @@
       s.classList.toggle('active', on);
       s.setAttribute('aria-pressed', on ? 'true' : 'false');
     });
+    syncAccent();
+  }
+
+  function hexToRgb(hex) {
+    const h = hex.replace('#', '');
+    const v = h.length === 3 ? h.split('').map((c) => c + c).join('') : h;
+    const num = parseInt(v, 16);
+    return [(num >> 16) & 255, (num >> 8) & 255, num & 255];
+  }
+
+  function toneAccent(rgb) {
+    const max = Math.max(...rgb);
+    if (max > 214 && max > 0) return rgb.map((c) => Math.round((c * 214) / max));
+    if (max < 70 && max > 0) return rgb.map((c) => Math.min(255, Math.round((c * 95) / max)));
+    return rgb;
+  }
+
+  function syncAccent() {
+    const pal = PALETTES[state.palette];
+    const a = toneAccent(hexToRgb(pal.colors[0]));
+    const b = toneAccent(hexToRgb(pal.colors[2] || pal.colors[1]));
+    const root = document.documentElement.style;
+    root.setProperty('--accent-rgb', a.join(', '));
+    root.setProperty('--accent-2-rgb', b.join(', '));
+    root.setProperty('--accent', `rgb(${a.join(', ')})`);
+    root.setProperty('--accent-2', `rgb(${b.join(', ')})`);
   }
 
   function syncParticlePool() {
