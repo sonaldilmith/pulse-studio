@@ -99,6 +99,18 @@
     { name: 'Nova',    ...DEFAULTS, palette: 8, speed: 1.4, scale: 1.0, turb: 0.6, push: 0.6, count: 1600, fadeAmt: 0.025, life: 300, width: 1.1, glow: 0.8, depth: 0.65, field: 5 },
   ];
 
+  const TITLE_A = ['Crimson', 'Silent', 'Neon', 'Lunar', 'Velvet', 'Electric', 'Amber', 'Midnight',
+    'Fractal', 'Gentle', 'Wild', 'Frozen', 'Molten', 'Distant', 'Radiant', 'Hidden', 'Woven',
+    'Fading', 'Bright', 'Slow', 'Deep', 'Lucid', 'Charged', 'Quiet'];
+  const TITLE_B = ['Tide', 'Bloom', 'Ember', 'Drift', 'Nebula', 'Cascade', 'Pulse', 'Veil', 'Comet',
+    'Orbit', 'Harbor', 'Garden', 'Lattice', 'Whisper', 'Symphony', 'Mirage', 'Aurora', 'Beacon',
+    'Prism', 'Current', 'Canopy', 'Halo', 'Echo', 'Spire'];
+
+  function artworkTitle(seed) {
+    const h = Math.imul((seed + 1) | 0, 2654435761) >>> 0;
+    return `${TITLE_A[h % TITLE_A.length]} ${TITLE_B[(h >>> 8) % TITLE_B.length]}`;
+  }
+
   const FIELD_NAMES = ['Flow', 'Vortex', 'Waves', 'Curl', 'Ripple', 'Galaxy'];
   const FIELD_COUNT = FIELD_NAMES.length;
 
@@ -107,6 +119,8 @@
   for (let k = 0; k < 6; k++) KALEIDO.push([Math.cos(k * TAU / 6), Math.sin(k * TAU / 6)]);
 
   const state = { ...DEFAULTS, seed: 1337, paused: false, time: 0 };
+  let signatureOn = false;
+  try { signatureOn = localStorage.getItem('pulse.signature') === '1'; } catch (e) { /* storage unavailable */ }
   const pointer = { x: -9999, y: -9999, active: false };
 
   /* grain tile + vignette, built once */
@@ -781,7 +795,7 @@
   }
 
   function updateSeedLabel() {
-    $('status-seed').textContent = `seed ${String(state.seed).padStart(4, '0')}`;
+    $('status-seed').textContent = `seed ${String(state.seed).padStart(4, '0')} · ${artworkTitle(state.seed)}`;
     const input = $('inp-seed');
     if (input && document.activeElement !== input) input.value = state.seed;
   }
@@ -946,6 +960,7 @@
     toast(`Rendering ${label} still…`);
     setTimeout(() => {
       const off = renderAt(dims.width, dims.height, dims.width / W);
+      stampSignature(off);
       off.toBlob((blob) => {
         deliverBlob(blob, `pulse-${state.seed}-${kind}.png`);
         toast(`Exported ${label} PNG`);
@@ -958,6 +973,23 @@
     const url = URL.createObjectURL(blob);
     downloadURL(url, name);
     setTimeout(() => URL.revokeObjectURL(url), 10000);
+  }
+
+  /* Optional artist signature stamped onto exported stills. */
+  function stampSignature(cv) {
+    if (!signatureOn) return;
+    const g = cv.getContext('2d');
+    const w = cv.width, h = cv.height;
+    const size = Math.max(14, Math.round(Math.min(w, h) * 0.022));
+    g.save();
+    g.textAlign = 'right';
+    g.fillStyle = 'rgba(255, 255, 255, 0.62)';
+    g.font = `600 ${size}px Inter, system-ui, sans-serif`;
+    g.fillText(artworkTitle(state.seed), w - size * 1.4, h - size * 2.6);
+    g.fillStyle = 'rgba(255, 255, 255, 0.45)';
+    g.font = `500 ${Math.round(size * 0.72)}px "JetBrains Mono", monospace`;
+    g.fillText(`PULSE · seed ${String(state.seed).padStart(4, '0')}`, w - size * 1.4, h - size * 1.25);
+    g.restore();
   }
 
   let recording = false;
@@ -1001,13 +1033,23 @@
 
   function exportPNG(scale = 1) {
     if (scale === 1) {
-      canvas.toBlob((blob) => deliverBlob(blob, `pulse-${state.seed}.png`), 'image/png');
+      const src = canvas;
+      if (!signatureOn) {
+        src.toBlob((blob) => deliverBlob(blob, `pulse-${state.seed}.png`), 'image/png');
+      } else {
+        const copy = document.createElement('canvas');
+        copy.width = canvas.width; copy.height = canvas.height;
+        copy.getContext('2d').drawImage(canvas, 0, 0);
+        stampSignature(copy);
+        copy.toBlob((blob) => deliverBlob(blob, `pulse-${state.seed}.png`), 'image/png');
+      }
       toast('Exported PNG');
       return;
     }
     toast(`Rendering ${scale}× still…`);
     setTimeout(() => {
       const off = renderStill(scale);
+      stampSignature(off);
       off.toBlob((blob) => {
         deliverBlob(blob, `pulse-${state.seed}@${scale}x.png`);
         toast(`Exported ${scale}× PNG`);
@@ -1075,7 +1117,11 @@
       ? `<filter id="grain" x="0" y="0" width="100%" height="100%"><feTurbulence type="fractalNoise" baseFrequency="0.9" numOctaves="2" stitchTiles="stitch"/><feColorMatrix type="saturate" values="0"/></filter>`
       : '';
 
-    return `<?xml version="1.0" encoding="UTF-8"?>\n<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}">\n<defs>\n${defs}${vignette}${grainFilter}</defs>\n<rect width="${w}" height="${h}" fill="${pal.bg}"/>\n<g fill="none" stroke-linecap="round" stroke-linejoin="round">\n${strokes}</g>\n${hasFilm ? `<rect width="${w}" height="${h}" fill="url(#vig)"/>\n<rect width="${w}" height="${h}" filter="url(#grain)" opacity="${amt(0.05 * g)}" style="mix-blend-mode:overlay"/>` : ''}\n</svg>`;
+    const signature = signatureOn
+      ? `<g text-anchor="end" font-family="Inter, system-ui, sans-serif" fill="#ffffff"><text x="${w - 24}" y="${h - 42}" font-size="${Math.max(14, Math.round(Math.min(w, h) * 0.022))}" font-weight="600" opacity="0.62">${artworkTitle(state.seed)}</text><text x="${w - 24}" y="${h - 20}" font-family="'JetBrains Mono', monospace" font-size="${Math.max(10, Math.round(Math.min(w, h) * 0.016))}" opacity="0.45">PULSE · seed ${String(state.seed).padStart(4, '0')}</text></g>`
+      : '';
+
+    return `<?xml version="1.0" encoding="UTF-8"?>\n<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}">\n<defs>\n${defs}${vignette}${grainFilter}</defs>\n<rect width="${w}" height="${h}" fill="${pal.bg}"/>\n<g fill="none" stroke-linecap="round" stroke-linejoin="round">\n${strokes}</g>\n${hasFilm ? `<rect width="${w}" height="${h}" fill="url(#vig)"/>\n<rect width="${w}" height="${h}" filter="url(#grain)" opacity="${amt(0.05 * g)}" style="mix-blend-mode:overlay"/>` : ''}${signature ? `\n${signature}` : ''}\n</svg>`;
   }
 
   function exportSVG() {
@@ -1186,7 +1232,7 @@
   }
 
   function settingsSummary(values, seed) {
-    const parts = [`seed ${String(seed).padStart(4, '0')}`, PALETTES[values.palette].name, FIELD_NAMES[values.field]];
+    const parts = [artworkTitle(seed), `seed ${String(seed).padStart(4, '0')}`, PALETTES[values.palette].name, FIELD_NAMES[values.field]];
     if (values.symmetry > 0) parts.push(['', 'Mirror', 'Quad', 'Kaleido'][values.symmetry]);
     if (values.colorMode > 0) parts.push(['', 'Spectrum', 'Duotone', 'Bands'][values.colorMode]);
     return parts.join(' · ');
@@ -1215,7 +1261,7 @@
         if (lightboxIndex >= captures.length) closeLightbox();
       }
       renderGallery();
-      toast(`Captured · seed ${seed}`);
+      toast(`Captured · ${artworkTitle(seed)}`);
     }, 'image/png');
   }
 
@@ -1528,6 +1574,12 @@
   });
   exportMenu.querySelectorAll('button').forEach((btn) => {
     btn.addEventListener('click', () => {
+      if (btn.dataset.action === 'signature') {
+        signatureOn = !signatureOn;
+        try { localStorage.setItem('pulse.signature', signatureOn ? '1' : '0'); } catch (e) { /* ignore */ }
+        $('sig-state').textContent = signatureOn ? 'On' : 'Off';
+        return;
+      }
       closeExportMenu();
       if (btn.dataset.action === 'copy') copyLink();
       else if (btn.dataset.action === 'record') recordClip();
@@ -1622,6 +1674,7 @@
   syncSegments();
   syncSwatches();
   updateSeedLabel();
+  $('sig-state').textContent = signatureOn ? 'On' : 'Off';
   recordHistory();
   resize();
   if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
