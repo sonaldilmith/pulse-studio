@@ -2,7 +2,7 @@
 
 A zero-dependency, real-time generative art studio that runs entirely in the browser. PULSE drives hundreds to thousands of particles through animated noise fields and paints their trails onto a full-screen canvas with glow, grain, symmetry and curated colour palettes.
 
-Open `index.html` in any modern browser — no build step, no server required.
+Open `index.html` in any modern browser — no build step, no server required. When served over HTTP(S) it's also an installable PWA with an offline shell (`manifest.webmanifest` + `sw.js`).
 
 ![PULSE — Generative Art Studio](docs/screenshot.png)
 

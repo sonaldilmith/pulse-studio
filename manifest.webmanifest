@@ -1,0 +1,16 @@
+{
+  "name": "PULSE — Generative Art Studio",
+  "short_name": "PULSE",
+  "description": "A zero-dependency generative art studio in the browser. Flow fields, symmetry, palettes, high-resolution PNG and SVG export.",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#07070c",
+  "theme_color": "#07070c",
+  "icons": [
+    { "src": "docs/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "docs/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" },
+    { "src": "favicon.svg", "sizes": "any", "type": "image/svg+xml" }
+  ]
+}
