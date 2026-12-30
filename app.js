@@ -1787,7 +1787,9 @@
     pointer.x = e.clientX; pointer.y = e.clientY; pointer.active = true;
   });
   canvas.addEventListener('pointerleave', () => { pointer.active = false; });
-  canvas.addEventListener('pointerdown', () => { pointer.active = true; });
+  canvas.addEventListener('pointerdown', (e) => { pointer.active = true; pointer.x = e.clientX; pointer.y = e.clientY; });
+  canvas.addEventListener('pointerup', (e) => { if (e.pointerType !== 'mouse') pointer.active = false; });
+  canvas.addEventListener('pointercancel', () => { pointer.active = false; });
 
   let resizeT = null;
   window.addEventListener('resize', () => {
