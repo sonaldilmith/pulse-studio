@@ -39,6 +39,7 @@ Open `index.html` in any modern browser — no build step, no server required. W
 | `Ctrl+Z` / `Ctrl+Shift+Z` | Undo / redo |
 | `?` | Show shortcuts |
 | `R` | New random seed |
+| `P` / `Shift+P` | Next / previous palette |
 | `[` / `]` | Previous / next seed |
 | `X` | Shuffle parameters |
 | `A` | Toggle live evolve mode |

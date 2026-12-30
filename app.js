@@ -1573,8 +1573,21 @@
   function readSession() {
     try {
       const obj = JSON.parse(localStorage.getItem('pulse.session') || 'null');
-      if (obj && typeof obj === 'object') applyConfig(obj);
+      if (obj && typeof obj === 'object') { applyConfig(obj); return true; }
     } catch (e) { /* storage unavailable */ }
+    return false;
+  }
+
+  function cyclePalette(delta) {
+    const n = PALETTES.length;
+    state.palette = (state.palette + delta + n) % n;
+    syncSwatches();
+    clearPresetSelection();
+    resyncColors();
+    clearCanvas();
+    paintPreview();
+    scheduleHash();
+    toast(PALETTES[state.palette].name);
   }
 
   async function copyLink() {
@@ -1748,6 +1761,8 @@
     }
     if (e.code === 'Space') { e.preventDefault(); togglePlay(); }
     if (e.key === 'r' || e.key === 'R') reseed();
+    if (e.key === 'p') cyclePalette(1);
+    if (e.key === 'P') cyclePalette(-1);
     if (e.key === '[') stepSeed(-1);
     if (e.key === ']') stepSeed(1);
     if (e.key === 'x' || e.key === 'X') shuffle();
@@ -1772,7 +1787,9 @@
   });
 
   /* --------------------------------- launch --------------------------------- */
-  if (!readHash()) readSession();
+  const linkedState = readHash();
+  const sessionState = linkedState ? false : readSession();
+  if (!linkedState && !sessionState) state.seed = (Math.random() * 900000) | 0;
   noise = makeNoise(state.seed);
   loadLooks();
   hydrateGallery();
