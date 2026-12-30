@@ -18,7 +18,7 @@ Open `index.html` in any modern browser — no build step, no server required. W
 - **Saved looks**: save the current settings as a reusable chip in the browser (`+ Save look`); right-click a saved chip to remove it.
 - **Shuffle**: one click (or `X`) rolls a curated combination of field, palette, symmetry and motion settings.
 - **Live mode**: press the ✦ toggle (or `A`) and the studio slowly evolves — stepping seeds, shuffling every ~48 s and cycling presets every ~72 s, ideal for an ambient display.
-- **Reproducible seeds**: type any seed to recreate an exact artwork; the full configuration is mirrored into the URL hash for sharing.
+- **Reproducible seeds**: type any seed to recreate an exact artwork; the full configuration is mirrored into the URL hash for sharing. Star seeds to bookmark them as chips for later (right-click a chip to remove).
 - **Stills & export**: capture stills into the on-screen gallery — click a still to preview it full-size, reuse its exact seed and settings, or save it. Export PNG at 1×, 2× or 4× (re-rendered at scale, not upscaled), re-frame as a **Square 1:1 (2048²)** or **Portrait 4:5 (1600×2000)** poster, export **SVG** vector paths with vignette and grain, record an 8-second **WebM video clip** of the live canvas, or save a **3×3 variation sheet** comparing nine neighbouring seeds in one image. Hide the UI for a clean view.
 - **Gallery browsing**: inside the preview, use ← / → to step through captures and Esc to close. Captures are stored in IndexedDB, so the gallery survives a reload.
 - **Welcome card**: first-time visitors get a one-time quick-start card with the three most useful shortcuts.
