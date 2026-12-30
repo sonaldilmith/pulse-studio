@@ -64,6 +64,8 @@
     { name: 'Toxic',  bg: '#050a04', colors: ['#c6ff00', '#00ffc8', '#7cff4f', '#e7ff8c', '#00b3ff'] },
     { name: 'Abyss',  bg: '#03060b', colors: ['#00c2ff', '#0066ff', '#4de1c1', '#b6f2ff', '#6d5efc'] },
     { name: 'Dusk',   bg: '#0a0612', colors: ['#ff9e64', '#ff6b9d', '#a78bfa', '#fbbf24', '#f472b6'] },
+    { name: 'Frost',  bg: '#04070d', colors: ['#e0f2ff', '#7dd3fc', '#a5b4fc', '#f0abfc', '#67e8f9'] },
+    { name: 'Citrus', bg: '#0a0803', colors: ['#fde047', '#fb923c', '#a3e635', '#f472b6', '#facc15'] },
   ];
 
   const BASE_PALETTE_COUNT = PALETTES.length;
@@ -98,6 +100,7 @@
     { name: 'Acid',    ...DEFAULTS, palette: 7, speed: 2.1, scale: 1.6, turb: 1.0, push: 0.8, count: 1500, fadeAmt: 0.02, life: 200, width: 0.9, glow: 0.7, depth: 0.9, field: 1 },
     { name: 'Nova',    ...DEFAULTS, palette: 8, speed: 1.4, scale: 1.0, turb: 0.6, push: 0.6, count: 1600, fadeAmt: 0.025, life: 300, width: 1.1, glow: 0.8, depth: 0.65, field: 5 },
     { name: 'Drape',   ...DEFAULTS, palette: 9, speed: 1.1, scale: 0.9, turb: 0.6, push: 0.5, count: 1300, fadeAmt: 0.03, life: 260, width: 1.1, glow: 0.55, depth: 0.7, field: 6, symmetry: 1 },
+    { name: 'Frostbite', ...DEFAULTS, palette: 10, speed: 0.9, scale: 1.1, turb: 0.35, push: 0.5, count: 1100, fadeAmt: 0.035, life: 300, width: 1.1, glow: 0.6, depth: 0.45, field: 0 },
   ];
 
   const TITLE_A = ['Crimson', 'Silent', 'Neon', 'Lunar', 'Velvet', 'Electric', 'Amber', 'Midnight',

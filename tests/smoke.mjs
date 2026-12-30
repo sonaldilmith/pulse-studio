@@ -105,8 +105,8 @@ try {
   await sleep(200);
   check('welcome card dismisses', await ev(`document.getElementById('welcome').hidden`));
 
-  check('11 built-in presets', (await ev(`document.querySelectorAll('.preset-chip').length`)) === 11);
-  check('10 base palettes', (await ev(`document.querySelectorAll('.swatch:not(.add-swatch)').length`)) === 10);
+  check('12 built-in presets', (await ev(`document.querySelectorAll('.preset-chip').length`)) === 12);
+  check('12 base palettes', (await ev(`document.querySelectorAll('.swatch:not(.add-swatch)').length`)) === 12);
 
   await ev(`[...document.querySelectorAll('.preset-chip')].find(b => b.textContent === 'Nova').click()`);
   await sleep(500);
