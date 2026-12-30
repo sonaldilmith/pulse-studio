@@ -103,6 +103,7 @@
     { name: 'Drape',   ...DEFAULTS, palette: 9, speed: 1.1, scale: 0.9, turb: 0.6, push: 0.5, count: 1300, fadeAmt: 0.03, life: 260, width: 1.1, glow: 0.55, depth: 0.7, field: 6, symmetry: 1 },
     { name: 'Frostbite', ...DEFAULTS, palette: 10, speed: 0.9, scale: 1.1, turb: 0.35, push: 0.5, count: 1100, fadeAmt: 0.035, life: 300, width: 1.1, glow: 0.6, depth: 0.45, field: 0 },
     { name: 'Chrysalis', ...DEFAULTS, palette: 11, speed: 1.0, scale: 1.0, turb: 0.5, push: 0.5, count: 420, fadeAmt: 0.1, life: 160, width: 0.8, glow: 0.25, depth: 0.35, field: 7, colorMode: 1 },
+    { name: 'Nocturne', ...DEFAULTS, palette: 4, speed: 1.2, scale: 0.95, turb: 0.5, push: 0.5, count: 1400, fadeAmt: 0.03, life: 300, width: 1.1, glow: 0.6, depth: 0.5, field: 5, colorMode: 2 },
   ];
 
   const TITLE_A = ['Crimson', 'Silent', 'Neon', 'Lunar', 'Velvet', 'Electric', 'Amber', 'Midnight',
@@ -1740,6 +1741,27 @@
   }
   $('btn-auto').addEventListener('click', toggleAuto);
 
+  let presenting = false;
+  let presentStartedAuto = false;
+  function togglePresent() {
+    presenting = !presenting;
+    if (presenting) {
+      if (!document.fullscreenElement && document.documentElement.requestFullscreen) {
+        document.documentElement.requestFullscreen().catch(() => {});
+      }
+      document.body.classList.add('ui-hidden');
+      presentStartedAuto = !autoTimer;
+      if (!autoTimer) toggleAuto();
+      toast('Present mode on — press G to exit');
+    } else {
+      if (document.fullscreenElement && document.exitFullscreen) document.exitFullscreen().catch(() => {});
+      document.body.classList.remove('ui-hidden');
+      if (presentStartedAuto && autoTimer) toggleAuto();
+      presentStartedAuto = false;
+      toast('Present mode off');
+    }
+  }
+
   /* ------------------------------ share state ------------------------------ */
   const SHARE_KEYS = ['palette', 'speed', 'scale', 'turb', 'push', 'count', 'fadeAmt', 'life',
     'width', 'glow', 'grain', 'vignette', 'depth', 'colorMode', 'field', 'symmetry', 'pointerMode', 'seed'];
@@ -1819,6 +1841,13 @@
     chips[next].click();
   }
 
+  function cycleSegmented(id, key) {
+    const btns = [...document.querySelectorAll(`#${id} button`)];
+    if (!btns.length) return;
+    const cur = btns.findIndex((b) => parseInt(b.dataset.mode, 10) === state[key]);
+    btns[(cur + 1) % btns.length].click();
+  }
+
   async function copyLink() {
     syncHash();
     const url = location.href;
@@ -1860,8 +1889,7 @@
     syncHistoryButtons();
   }
 
-  function applySnapshot(snap) {
-    applyConfig(JSON.parse(snap));
+  function refreshAll() {
     noise = makeNoise(state.seed);
     syncSegments();
     refreshers.forEach((r) => r());
@@ -1874,6 +1902,11 @@
     paintPreview();
     updateSeedLabel();
     scheduleHash();
+  }
+
+  function applySnapshot(snap) {
+    applyConfig(JSON.parse(snap));
+    refreshAll();
   }
 
   function undo() {
@@ -1909,6 +1942,7 @@
   $('btn-reseed').addEventListener('click', reseed);
   $('btn-shuffle').addEventListener('click', shuffle);
   $('btn-capture').addEventListener('click', captureStill);
+  $('btn-share').addEventListener('click', copyLink);
   const exportMenu = $('export-menu');
   const exportBtn = $('btn-export');
   function closeExportMenu() {
@@ -1968,18 +2002,30 @@
   });
   $('btn-reset').addEventListener('click', () => {
     Object.assign(state, DEFAULTS);
-    refreshers.forEach((r) => r());
+    state.seed = 1337;
+    refreshAll();
     syncSegments();
     syncSwatches();
     setActivePreset(0);
-    clearCanvas();
-    spawnAll();
-    paintPreview();
-    scheduleHash();
   });
 
   window.addEventListener('keydown', (e) => {
     if (e.target instanceof Element && e.target.matches('input, textarea')) return;
+    const tabBtn = e.target instanceof Element ? e.target.closest('#panel-tabs button') : null;
+    if (tabBtn && (e.key === 'ArrowLeft' || e.key === 'ArrowRight')) {
+      e.preventDefault();
+      const btns = [...document.querySelectorAll('#panel-tabs button')];
+      const i = btns.indexOf(tabBtn);
+      const nxt = btns[(i + (e.key === 'ArrowRight' ? 1 : -1) + btns.length) % btns.length];
+      nxt.click();
+      nxt.focus();
+      return;
+    }
+    if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 's') {
+      e.preventDefault();
+      exportPNG();
+      return;
+    }
     if (!welcome.hidden) {
       if (e.key === 'Tab') { trapTab(welcome, e); return; }
       if (e.key === 'Escape' || e.key === 'Enter') { e.preventDefault(); dismissWelcome(); }
@@ -2007,8 +2053,11 @@
     if (e.key === 'r' || e.key === 'R') reseed();
     if (e.key === 'p') cyclePalette(1);
     if (e.key === 'P') cyclePalette(-1);
+    if (e.key === 'm' || e.key === 'M') cycleSegmented('symmetry-mode', 'symmetry');
+    if (e.key === 'v' || e.key === 'V') cycleSegmented('color-mode', 'colorMode');
     if (e.key === 'ArrowDown') { e.preventDefault(); cyclePreset(1); }
     if (e.key === 'ArrowUp') { e.preventDefault(); cyclePreset(-1); }
+    if (e.key === 'Escape' && !exportMenu.hidden) { closeExportMenu(); return; }
     if (e.key === '[') stepSeed(-1);
     if (e.key === ']') stepSeed(1);
     if (e.key === 'x' || e.key === 'X') shuffle();
@@ -2016,11 +2065,42 @@
     if (e.key === 'c' || e.key === 'C') captureStill();
     if (e.key === 'd' || e.key === 'D') saveLook();
     if (e.key === 'f' || e.key === 'F') toggleFullscreen();
+    if (e.key === 'g' || e.key === 'G') togglePresent();
     if (e.key === 's' || e.key === 'S') exportPNG();
     if (e.key === 'h' || e.key === 'H') document.body.classList.toggle('ui-hidden');
   });
 
   canvas.addEventListener('contextmenu', (e) => e.preventDefault());
+  window.addEventListener('blur', () => { pointer.active = false; });
+
+  /* Paste a share link anywhere to load that look. */
+  window.addEventListener('paste', (e) => {
+    if (e.target instanceof Element && e.target.matches('input, textarea')) return;
+    const text = ((e.clipboardData && e.clipboardData.getData('text')) || '').trim();
+    const hashIdx = text.indexOf('#');
+    if (hashIdx < 0) return;
+    const frag = text.slice(hashIdx + 1);
+    let obj = null;
+    try { obj = JSON.parse(frag); } catch (err) {
+      try { obj = JSON.parse(decodeURIComponent(frag)); } catch (err2) { obj = null; }
+    }
+    if (!obj || typeof obj !== 'object' || typeof obj.seed !== 'number') return;
+    applyConfig(obj);
+    refreshAll();
+    toast('Loaded shared look');
+  });
+
+  /* Drag a studio backup JSON onto the page to restore it. */
+  window.addEventListener('dragover', (e) => e.preventDefault());
+  window.addEventListener('drop', (e) => {
+    const file = e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0];
+    if (!file) return;
+    e.preventDefault();
+    if (/\.json$/i.test(file.name)) restoreBackup(file);
+  });
+
+  window.addEventListener('pagehide', () => { clearTimeout(hashTimer); syncHash(); });
+  document.addEventListener('visibilitychange', () => { if (document.hidden) syncHash(); });
   canvas.addEventListener('pointermove', (e) => {
     pointer.x = e.clientX; pointer.y = e.clientY; pointer.active = true;
   });

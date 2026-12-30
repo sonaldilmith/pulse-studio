@@ -6,6 +6,10 @@ Open `index.html` in any modern browser — no build step, no server required. W
 
 ![PULSE — Generative Art Studio](docs/screenshot.png)
 
+| Solar — Bands colour mode | 3×3 variation sheet |
+| --- | --- |
+| ![Solar preset](docs/preset-solar.png) | ![Variation sheet](docs/variations.png) |
+
 ## Features
 
 - **Eight motion fields**: Flow, Vortex, Waves, Curl, Ripple (interfering wave sources), Galaxy (spiral arms with inward pull), Loom (weaving vertical threads) and Orbit (strange-attractor filigree).
@@ -26,7 +30,7 @@ Open `index.html` in any modern browser — no build step, no server required. W
 - **Artwork titles & signature**: every seed has a deterministic title (e.g. *Neon Mirage*); the Export menu can stamp the title and seed onto PNG and SVG exports.
 - **Session memory**: your current look and seed are saved locally, so reopening the studio picks up where you left off.
 - **Backup & restore**: the `?` panel can download a JSON backup of your session, saved looks, custom palettes and signature setting, and restore it in any browser.
-- **Share link**: Export → Copy link puts the full state-carrying URL on your clipboard.
+- **Share link**: Export → Copy link (or the share button) puts the full state-carrying URL on your clipboard; pasting a share link anywhere in the studio loads that look. Dropping a backup JSON onto the page restores it.
 - **Pointer & touch**: move the cursor or drag a finger to push, attract (vortex-in) or swirl particles around the pointer.
 - **Responsive**: the studio adapts to phones and tablets with a compact bottom panel and icon-only top bar.
 - **Accessible**: labelled controls, ARIA pressed states, visible focus rings and focus-trapped dialogs.
@@ -40,6 +44,9 @@ Open `index.html` in any modern browser — no build step, no server required. W
 | `?` | Show shortcuts |
 | `R` | New random seed |
 | `P` / `Shift+P` | Next / previous palette |
+| `M` / `V` | Cycle symmetry / colour mode |
+| `G` | Present mode (fullscreen + clean view + live) |
+| `Ctrl+S` | Export PNG |
 | `[` / `]` | Previous / next seed |
 | `X` | Shuffle parameters |
 | `A` | Toggle live evolve mode |

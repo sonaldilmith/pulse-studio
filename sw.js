@@ -1,5 +1,5 @@
 /* PULSE service worker — cache-first shell so the studio works offline. */
-const CACHE = 'pulse-v1';
+const CACHE = 'pulse-v2';
 const ASSETS = [
   './',
   './index.html',

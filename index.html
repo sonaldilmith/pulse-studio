@@ -6,6 +6,7 @@
 <title>PULSE — Generative Art Studio</title>
 <meta name="description" content="PULSE — a zero-dependency generative art studio in the browser. Flow fields, symmetry, palettes, high-resolution PNG and SVG export." />
 <meta name="theme-color" content="#07070c" />
+<meta name="color-scheme" content="dark" />
 <meta property="og:title" content="PULSE — Generative Art Studio" />
 <meta property="og:description" content="Flow-field particle art right in your browser. Six motion fields, symmetry, ten palettes, PNG & SVG export." />
 <meta property="og:type" content="website" />
@@ -53,6 +54,9 @@
       </button>
       <button id="btn-capture" class="icon-btn" title="Capture still (C)" aria-label="Capture still">
         <svg viewBox="0 0 24 24" class="ico"><path d="M4 8h3l1.5-2h7L17 8h3a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1z"/><circle cx="12" cy="13" r="3.2"/></svg>
+      </button>
+      <button id="btn-share" class="icon-btn" title="Copy share link" aria-label="Copy share link">
+        <svg viewBox="0 0 24 24" class="ico"><circle cx="18" cy="5" r="2.6"/><circle cx="6" cy="12" r="2.6"/><circle cx="18" cy="19" r="2.6"/><path d="M8.3 10.8l7.4-4.4M8.3 13.2l7.4 4.4"/></svg>
       </button>
       <div class="export-wrap">
         <button id="btn-export" class="btn-primary" title="Export PNG (S)" aria-haspopup="true" aria-expanded="false">
@@ -275,6 +279,7 @@
         <li><kbd>Ctrl</kbd><kbd>Z</kbd><span>Undo / redo (Shift)</span></li>
         <li><kbd>R</kbd><span>New random seed</span></li>
         <li><kbd>P</kbd><span>Next palette (Shift+P for previous)</span></li>
+        <li><kbd>M</kbd><kbd>V</kbd><span>Cycle symmetry / colour mode</span></li>
         <li><kbd>[</kbd><kbd>]</kbd><span>Previous / next seed</span></li>
         <li><kbd>X</kbd><span>Shuffle field, palette &amp; motion</span></li>
         <li><kbd>↑</kbd><kbd>↓</kbd><span>Previous / next preset</span></li>
@@ -283,6 +288,7 @@
         <li><kbd>D</kbd><span>Save the current look</span></li>
         <li><kbd>S</kbd><span>Export PNG</span></li>
         <li><kbd>F</kbd><span>Toggle fullscreen</span></li>
+        <li><kbd>G</kbd><span>Present mode — fullscreen, clean view, live</span></li>
         <li><kbd>H</kbd><span>Hide / show the interface</span></li>
         <li><kbd>Drag</kbd><span>Push, attract or swirl particles</span></li>
         <li><kbd>Right-click</kbd><span>Remove a saved look</span></li>
