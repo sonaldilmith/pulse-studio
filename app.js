@@ -1503,8 +1503,15 @@
     } else {
       autoTimer = setInterval(() => {
         autoTick++;
-        if (autoTick % 4 === 0) shuffle();
-        else stepSeed(1 + ((Math.random() * 8) | 0));
+        if (autoTick % 6 === 0) {
+          const chips = document.querySelectorAll('.preset-chip:not(.custom)');
+          const next = ((autoTick / 6) - 1) % chips.length;
+          if (chips[next]) chips[next].click();
+        } else if (autoTick % 4 === 0) {
+          shuffle();
+        } else {
+          stepSeed(1 + ((Math.random() * 8) | 0));
+        }
       }, 12000);
     }
     $('btn-auto').classList.toggle('active', !!autoTimer);

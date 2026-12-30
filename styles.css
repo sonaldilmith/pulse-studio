@@ -190,8 +190,6 @@ html, body {
 }
 .segmented.four { grid-template-columns: repeat(4, 1fr); }
 .segmented.four button { font-size: 10.5px; padding: 7px 2px; }
-.segmented.five { grid-template-columns: repeat(5, 1fr); }
-.segmented.five button { font-size: 10px; padding: 7px 1px; letter-spacing: -0.01em; }
 .segmented.six { grid-template-columns: repeat(3, 1fr); gap: 3px; }
 .segmented.six button { font-size: 10.5px; padding: 6px 2px; }
 .segmented button {
