@@ -117,8 +117,16 @@
           <input type="range" id="rng-turb" min="0" max="2" step="0.05" value="0.5" />
         </div>
         <div class="slider-row">
-          <div class="slider-meta"><span>Mouse push</span><output id="out-push">0.60</output></div>
+          <div class="slider-meta"><span>Mouse strength</span><output id="out-push">0.60</output></div>
           <input type="range" id="rng-push" min="0" max="1" step="0.05" value="0.6" />
+        </div>
+        <div class="slider-row">
+          <div class="slider-meta"><span>Pointer</span></div>
+          <div class="segmented" id="pointer-mode">
+            <button data-mode="0" class="active">Push</button>
+            <button data-mode="1">Attract</button>
+            <button data-mode="2">Swirl</button>
+          </div>
         </div>
         <div class="slider-row">
           <div class="slider-meta"><span>Field</span></div>
@@ -258,7 +266,7 @@
         <li><kbd>S</kbd><span>Export PNG</span></li>
         <li><kbd>F</kbd><span>Toggle fullscreen</span></li>
         <li><kbd>H</kbd><span>Hide / show the interface</span></li>
-        <li><kbd>Drag</kbd><span>Push particles on the canvas</span></li>
+        <li><kbd>Drag</kbd><span>Push, attract or swirl particles</span></li>
         <li><kbd>Right-click</kbd><span>Remove a saved look</span></li>
       </ul>
       <div class="help-data">

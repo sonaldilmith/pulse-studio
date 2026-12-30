@@ -83,7 +83,7 @@
   const DEFAULTS = {
     palette: 0, speed: 1.2, scale: 1.0, turb: 0.5, push: 0.6,
     count: 900, fadeAmt: 0.06, life: 260, width: 1.3, glow: 0.55,
-    grain: 0.35, depth: 0.5, colorMode: 0, field: 0, symmetry: 0,
+    grain: 0.35, depth: 0.5, colorMode: 0, field: 0, symmetry: 0, pointerMode: 0,
   };
 
   const PRESETS = [
@@ -351,8 +351,17 @@
         if (d2 < R * R && d2 > 0.5) {
           const d = Math.sqrt(d2);
           const f = (1 - d / R) * state.push * 2.4;
-          p.x += (dx / d) * f;
-          p.y += (dy / d) * f;
+          const mode = state.pointerMode;
+          if (mode === 1) {
+            p.x -= (dx / d) * f;
+            p.y -= (dy / d) * f;
+          } else if (mode === 2) {
+            p.x += (-dy / d) * f;
+            p.y += (dx / d) * f;
+          } else {
+            p.x += (dx / d) * f;
+            p.y += (dy / d) * f;
+          }
         }
       }
 
@@ -587,7 +596,7 @@
   }
 
   const LOOK_KEYS = ['palette', 'speed', 'scale', 'turb', 'push', 'count', 'fadeAmt', 'life',
-    'width', 'glow', 'grain', 'depth', 'colorMode', 'field', 'symmetry'];
+    'width', 'glow', 'grain', 'depth', 'colorMode', 'field', 'symmetry', 'pointerMode'];
   let savedLooks = [];
 
   function loadLooks() {
@@ -668,7 +677,7 @@
   }
 
   function syncSegments() {
-    [['color-mode', 'colorMode'], ['field-mode', 'field'], ['symmetry-mode', 'symmetry']].forEach(([id, key]) => {
+    [['color-mode', 'colorMode'], ['field-mode', 'field'], ['symmetry-mode', 'symmetry'], ['pointer-mode', 'pointerMode']].forEach(([id, key]) => {
       document.querySelectorAll(`#${id} button`).forEach((b) => {
         const on = parseInt(b.dataset.mode, 10) === state[key];
         b.classList.toggle('active', on);
@@ -775,6 +784,7 @@
     bindSegmented('color-mode', 'colorMode');
     bindSegmented('field-mode', 'field');
     bindSegmented('symmetry-mode', 'symmetry');
+    bindSegmented('pointer-mode', 'pointerMode');
   }
 
   function bindTabs() {
@@ -1504,7 +1514,7 @@
 
   /* ------------------------------ share state ------------------------------ */
   const SHARE_KEYS = ['palette', 'speed', 'scale', 'turb', 'push', 'count', 'fadeAmt', 'life',
-    'width', 'glow', 'grain', 'depth', 'colorMode', 'field', 'symmetry', 'seed'];
+    'width', 'glow', 'grain', 'depth', 'colorMode', 'field', 'symmetry', 'pointerMode', 'seed'];
 
   function syncHash() {
     const out = {};
@@ -1528,9 +1538,10 @@
   const LIMITS = {
     palette: [0, PALETTES.length - 1], speed: [0.1, 4], scale: [0.2, 4], turb: [0, 2], push: [0, 1],
     count: [100, 4000], fadeAmt: [0.01, 0.3], life: [40, 900], width: [0.4, 5], glow: [0, 1],
-    grain: [0, 1], depth: [0, 1], colorMode: [0, 3], field: [0, FIELD_COUNT - 1], symmetry: [0, 3], seed: [0, 999999],
+    grain: [0, 1], depth: [0, 1], colorMode: [0, 3], field: [0, FIELD_COUNT - 1], symmetry: [0, 3],
+    pointerMode: [0, 2], seed: [0, 999999],
   };
-  const INT_KEYS = new Set(['palette', 'count', 'colorMode', 'field', 'symmetry', 'seed']);
+  const INT_KEYS = new Set(['palette', 'count', 'colorMode', 'field', 'symmetry', 'pointerMode', 'seed']);
 
   function applyConfig(obj) {
     for (const k of SHARE_KEYS) {

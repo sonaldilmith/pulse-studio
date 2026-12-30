@@ -27,7 +27,7 @@ Open `index.html` in any modern browser — no build step, no server required. W
 - **Session memory**: your current look and seed are saved locally, so reopening the studio picks up where you left off.
 - **Backup & restore**: the `?` panel can download a JSON backup of your session, saved looks, custom palettes and signature setting, and restore it in any browser.
 - **Share link**: Export → Copy link puts the full state-carrying URL on your clipboard.
-- **Pointer & touch**: move the cursor or drag a finger to push particles around.
+- **Pointer & touch**: move the cursor or drag a finger to push, attract (vortex-in) or swirl particles around the pointer.
 - **Responsive**: the studio adapts to phones and tablets with a compact bottom panel and icon-only top bar.
 - **Accessible**: labelled controls, ARIA pressed states, visible focus rings and focus-trapped dialogs.
 
