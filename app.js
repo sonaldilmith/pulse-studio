@@ -102,6 +102,7 @@
     { name: 'Nova',    ...DEFAULTS, palette: 8, speed: 1.4, scale: 1.0, turb: 0.6, push: 0.6, count: 1600, fadeAmt: 0.025, life: 300, width: 1.1, glow: 0.8, depth: 0.65, field: 5 },
     { name: 'Drape',   ...DEFAULTS, palette: 9, speed: 1.1, scale: 0.9, turb: 0.6, push: 0.5, count: 1300, fadeAmt: 0.03, life: 260, width: 1.1, glow: 0.55, depth: 0.7, field: 6, symmetry: 1 },
     { name: 'Frostbite', ...DEFAULTS, palette: 10, speed: 0.9, scale: 1.1, turb: 0.35, push: 0.5, count: 1100, fadeAmt: 0.035, life: 300, width: 1.1, glow: 0.6, depth: 0.45, field: 0 },
+    { name: 'Chrysalis', ...DEFAULTS, palette: 11, speed: 1.0, scale: 1.0, turb: 0.5, push: 0.5, count: 420, fadeAmt: 0.1, life: 160, width: 0.8, glow: 0.25, depth: 0.35, field: 7, colorMode: 1 },
   ];
 
   const TITLE_A = ['Crimson', 'Silent', 'Neon', 'Lunar', 'Velvet', 'Electric', 'Amber', 'Midnight',
@@ -116,7 +117,7 @@
     return `${TITLE_A[h % TITLE_A.length]} ${TITLE_B[(h >>> 8) % TITLE_B.length]}`;
   }
 
-  const FIELD_NAMES = ['Flow', 'Vortex', 'Waves', 'Curl', 'Ripple', 'Galaxy', 'Loom'];
+  const FIELD_NAMES = ['Flow', 'Vortex', 'Waves', 'Curl', 'Ripple', 'Galaxy', 'Loom', 'Orbit'];
   const FIELD_COUNT = FIELD_NAMES.length;
 
   /* cos/sin for 60° kaleidoscope rotations */
@@ -227,9 +228,20 @@
     return base * DEPTH_TIERS + tier;
   }
 
+  function attractorStep(ax, ay) {
+    const t = (state.turb - 0.5) * 0.4;
+    const a = 1.4 + t, b = -2.3, c = 2.4 - t, d = -2.1;
+    return [
+      Math.sin(a * ay) - Math.cos(b * ax) + Math.sin(state.time * 0.9) * 0.05,
+      Math.sin(c * ax) - Math.cos(d * ay),
+    ];
+  }
+
   function makeParticle() {
     const angle = rnd() * TAU;
-    return {
+    const ax = rnd() * 4 - 2;
+    const ay = rnd() * 4 - 2;
+    const p = {
       x: rnd() * W,
       y: rnd() * H,
       px: 0, py: 0,
@@ -238,8 +250,17 @@
       life: state.life * (0.6 + rnd() * 0.9),
       color: (rnd() * PALETTES[state.palette].colors.length) | 0,
       depth: rnd(),
+      ax, ay,
       angle,
     };
+    if (state.field === 7) {
+      const m = attractorStep(ax, ay);
+      const span = Math.min(W, H) * 0.16 * state.scale;
+      p.ax = m[0]; p.ay = m[1];
+      p.x = W * 0.5 + m[0] * span;
+      p.y = H * 0.5 + m[1] * span;
+    }
+    return p;
   }
 
   function spawnAll() {
@@ -345,6 +366,9 @@
         const n1 = noise(nx, ny, t);
         const weave = Math.sin(p.y * scaleFactor * 3.1 + t * 4 + n1 * TAU * 1.1);
         ang = Math.PI * 0.5 + weave * (0.4 + turb * 0.6) * 1.15 + (n1 - 0.5) * turb * 0.7;
+      } else if (field === 7) {
+        // Orbit: Clifford strange attractor — the motion block below maps it
+        ang = 0;
       } else {
         // Flow: classic animated Perlin-style flow field
         const n1 = noise(nx, ny, t);
@@ -375,19 +399,31 @@
         }
       }
 
-      p.angle = ang;
+      if (field === 7) {
+        const m = attractorStep(p.ax, p.ay);
+        const span = Math.min(W, H) * 0.16 * scale;
+        p.ax = Math.max(-4, Math.min(4, m[0]));
+        p.ay = Math.max(-4, Math.min(4, m[1]));
+        p.angle = Math.atan2(p.ay, p.ax);
+        p.px = p.x;
+        p.py = p.y;
+        p.x = cx + p.ax * span;
+        p.y = cy + p.ay * span;
+      } else {
+        p.angle = ang;
 
-      p.px = p.x;
-      p.py = p.y;
-      p.x += Math.cos(ang) * p.speed * stepPx;
-      p.y += Math.sin(ang) * p.speed * stepPx;
+        p.px = p.x;
+        p.py = p.y;
+        p.x += Math.cos(ang) * p.speed * stepPx;
+        p.y += Math.sin(ang) * p.speed * stepPx;
 
-      if (field === 5) {
-        const dx = p.x - cx, dy = p.y - cy;
-        const d = Math.sqrt(dx * dx + dy * dy) + 1e-3;
-        const pull = (0.42 * stepPx) / (1 + d / (140 * pxScale));
-        p.x -= (dx / d) * pull;
-        p.y -= (dy / d) * pull;
+        if (field === 5) {
+          const dx = p.x - cx, dy = p.y - cy;
+          const d = Math.sqrt(dx * dx + dy * dy) + 1e-3;
+          const pull = (0.42 * stepPx) / (1 + d / (140 * pxScale));
+          p.x -= (dx / d) * pull;
+          p.y -= (dy / d) * pull;
+        }
       }
 
       p.age++;
@@ -681,6 +717,7 @@
     refreshers.forEach((r) => r());
     syncSwatches();
     syncParticlePool();
+    spawnAll();
     resyncColors();
     clearCanvas();
     paintPreview();
@@ -793,6 +830,7 @@
         state[key] = parseInt(btn.dataset.mode, 10);
         clearPresetSelection();
         syncSegments();
+        if (key === 'field') spawnAll();
         clearCanvas();
         paintPreview();
         scheduleHash();

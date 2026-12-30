@@ -8,13 +8,13 @@ Open `index.html` in any modern browser — no build step, no server required. W
 
 ## Features
 
-- **Seven motion fields**: Flow, Vortex, Waves, Curl, Ripple (interfering wave sources), Galaxy (spiral arms with inward pull) and Loom (weaving vertical threads).
+- **Eight motion fields**: Flow, Vortex, Waves, Curl, Ripple (interfering wave sources), Galaxy (spiral arms with inward pull), Loom (weaving vertical threads) and Orbit (strange-attractor filigree).
 - **Symmetry**: Off, Mirror, Quad and 6-fold Kaleidoscope.
 - **Colour modes**: Palette, Spectrum, Duotone and Bands (colours radiating from the centre), across twelve hand-tuned palettes.
 - **Depth**: a slider that mixes thin background trails with bold foreground streaks for a layered look.
 - **Palette-aware UI**: the interface accents shift to echo whichever palette is selected.
 - **Custom palettes**: pick a start and end colour to generate a new 5-step palette; it's saved locally and removed with a right-click.
-- **Curated presets**: Drift, Storm, Solar, Etch, Meadow, Aurora, Prism, Bloom, Acid, Nova, Drape and Frostbite.
+- **Curated presets**: Drift, Storm, Solar, Etch, Meadow, Aurora, Prism, Bloom, Acid, Nova, Drape, Frostbite and Chrysalis.
 - **Saved looks**: save the current settings as a reusable chip in the browser (`+ Save look`); right-click a saved chip to remove it.
 - **Shuffle**: one click (or `X`) rolls a curated combination of field, palette, symmetry and motion settings.
 - **Live mode**: press the ✦ toggle (or `A`) and the studio slowly evolves — stepping seeds, shuffling every ~48 s and cycling presets every ~72 s, ideal for an ambient display.
