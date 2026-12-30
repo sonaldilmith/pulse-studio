@@ -254,6 +254,19 @@ html, body {
 .seed-controls input { -moz-appearance: textfield; appearance: textfield; }
 .seed-controls .ghost-btn { padding: 8px 11px; }
 .seed-controls .ghost-btn.step { padding: 6px 10px; font-size: 15px; line-height: 1.1; }
+.seed-controls #btn-seed-star.active { color: var(--accent-2); border-color: rgba(var(--accent-2-rgb), 0.6); }
+.seed-favs { display: flex; flex-wrap: wrap; gap: 4px; }
+.seed-favs[hidden] { display: none; }
+.seed-fav {
+  font-family: 'JetBrains Mono', monospace; font-size: 10px;
+  color: var(--text-dim);
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 99px; padding: 3px 8px; cursor: pointer;
+  transition: color .15s ease, border-color .15s ease;
+}
+.seed-fav:hover { color: var(--text); border-color: rgba(var(--accent-rgb), 0.6); }
+.seed-fav.active { color: #fff; border-color: rgba(var(--accent-rgb), 0.8); background: rgba(var(--accent-rgb), 0.2); }
 
 .preset-row { display: flex; flex-wrap: wrap; gap: 6px; }
 .preset-chip {

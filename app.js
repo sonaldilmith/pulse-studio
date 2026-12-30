@@ -518,12 +518,30 @@
   let last = performance.now();
   let fpsAccum = 0, fpsFrames = 0, fpsTimer = 0;
   let slowWindows = 0;
+  const STEP_MS = 1000 / 60;
+  let stepAcc = 0;
 
   function frame(now) {
-    const dt = Math.min(now - last, 64);
+    const dt = Math.min(now - last, 100);
     last = now;
 
-    if (!state.paused) step();
+    /* The simulation advances at a fixed 60 Hz cadence regardless of the
+       display's refresh rate, so speed is identical at 60/120/144 Hz. At most
+       two steps run per frame and slow frames drop their backlog, so weak
+       devices degrade gracefully instead of spiralling. */
+    if (!state.paused) {
+      stepAcc += dt;
+      if (stepAcc > 120) stepAcc = STEP_MS;
+      let steps = 0;
+      while (stepAcc >= STEP_MS && steps < 2) {
+        step();
+        stepAcc -= STEP_MS;
+        steps++;
+      }
+      if (stepAcc > STEP_MS) stepAcc = 0;
+    } else {
+      stepAcc = 0;
+    }
 
     fpsAccum += dt; fpsFrames++;
     fpsTimer += dt;
@@ -866,6 +884,71 @@
     $('status-seed').textContent = `seed ${String(state.seed).padStart(4, '0')} · ${artworkTitle(state.seed)}`;
     const input = $('inp-seed');
     if (input && document.activeElement !== input) input.value = state.seed;
+    if (starredSeeds) syncStarButton();
+  }
+
+  let starredSeeds = [];
+
+  function loadStars() {
+    try {
+      const a = JSON.parse(localStorage.getItem('pulse.stars') || '[]');
+      if (Array.isArray(a)) {
+        starredSeeds = a.filter((n) => typeof n === 'number' && isFinite(n)).slice(0, 12);
+      }
+    } catch (e) { starredSeeds = []; }
+  }
+
+  function storeStars() {
+    try { localStorage.setItem('pulse.stars', JSON.stringify(starredSeeds)); } catch (e) { /* ignore */ }
+  }
+
+  function syncStarButton() {
+    const btn = $('btn-seed-star');
+    if (!btn) return;
+    const on = starredSeeds.includes(state.seed);
+    btn.textContent = on ? '★' : '☆';
+    btn.classList.toggle('active', on);
+    btn.setAttribute('aria-pressed', on ? 'true' : 'false');
+    btn.title = on ? 'Remove seed from favourites' : 'Save seed to favourites';
+    document.querySelectorAll('.seed-fav').forEach((c) => {
+      c.classList.toggle('active', Number(c.dataset.seed) === state.seed);
+    });
+  }
+
+  function renderStars() {
+    const box = $('seed-favs');
+    box.innerHTML = '';
+    box.hidden = starredSeeds.length === 0;
+    starredSeeds.forEach((seed) => {
+      const chip = document.createElement('button');
+      chip.className = 'seed-fav';
+      chip.dataset.seed = String(seed);
+      chip.textContent = `★ ${seed}`;
+      chip.title = `${artworkTitle(seed)} — click to load, right-click to remove`;
+      chip.addEventListener('click', () => setSeed(seed));
+      chip.addEventListener('contextmenu', (e) => {
+        e.preventDefault();
+        starredSeeds = starredSeeds.filter((s) => s !== seed);
+        storeStars();
+        renderStars();
+        toast('Removed seed');
+      });
+      box.appendChild(chip);
+    });
+    syncStarButton();
+  }
+
+  function toggleStar() {
+    if (starredSeeds.includes(state.seed)) {
+      starredSeeds = starredSeeds.filter((s) => s !== state.seed);
+      toast('Removed seed');
+    } else {
+      starredSeeds.unshift(state.seed);
+      if (starredSeeds.length > 12) starredSeeds.pop();
+      toast(`Saved seed · ${artworkTitle(state.seed)}`);
+    }
+    storeStars();
+    renderStars();
   }
 
   function setSeed(value) {
@@ -1479,6 +1562,7 @@
       session,
       looks: savedLooks,
       palettes: PALETTES.slice(BASE_PALETTE_COUNT),
+      stars: starredSeeds,
       signature: signatureOn,
     };
     deliverBlob(new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' }), 'pulse-studio-backup.json');
@@ -1515,6 +1599,11 @@
           signatureOn = data.signature;
           try { localStorage.setItem('pulse.signature', signatureOn ? '1' : '0'); } catch (e) { /* ignore */ }
           $('sig-state').textContent = signatureOn ? 'On' : 'Off';
+        }
+        if (Array.isArray(data.stars)) {
+          starredSeeds = data.stars.filter((n) => typeof n === 'number' && isFinite(n)).slice(0, 12);
+          storeStars();
+          renderStars();
         }
         noise = makeNoise(state.seed);
         syncSegments();
@@ -1784,6 +1873,7 @@
   $('btn-seed-random').addEventListener('click', reseed);
   $('btn-seed-prev').addEventListener('click', () => stepSeed(-1));
   $('btn-seed-next').addEventListener('click', () => stepSeed(1));
+  $('btn-seed-star').addEventListener('click', toggleStar);
   $('inp-seed').addEventListener('change', (e) => setSeed(parseInt(e.target.value, 10)));
   $('btn-collapse').addEventListener('click', () => {
     const panel = $('panel');
@@ -1865,6 +1955,7 @@
   noise = makeNoise(state.seed);
   loadLooks();
   hydrateGallery();
+  loadStars();
   buildPresets();
   if (!Object.keys(DEFAULTS).every((k) => state[k] === DEFAULTS[k])) clearPresetSelection();
   buildPalettes();
@@ -1874,6 +1965,7 @@
   syncSegments();
   syncSwatches();
   updateSeedLabel();
+  renderStars();
   $('sig-state').textContent = signatureOn ? 'On' : 'Off';
   $('help-version').textContent = `PULSE v${APP_VERSION} · zero dependencies`;
   recordHistory();
