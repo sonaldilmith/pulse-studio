@@ -1388,6 +1388,83 @@
   $('help-close').addEventListener('click', closeHelp);
   help.addEventListener('click', (e) => { if (e.target === help) closeHelp(); });
 
+  /* ------------------------------ backup / restore -------------------------- */
+  function exportBackup() {
+    const session = {};
+    for (const k of SHARE_KEYS) session[k] = state[k];
+    const data = {
+      app: 'pulse',
+      version: 1,
+      exportedAt: new Date().toISOString(),
+      session,
+      looks: savedLooks,
+      palettes: PALETTES.slice(BASE_PALETTE_COUNT),
+      signature: signatureOn,
+    };
+    deliverBlob(new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' }), 'pulse-studio-backup.json');
+    toast('Backup downloaded');
+  }
+
+  function restoreBackup(file) {
+    const reader = new FileReader();
+    reader.onload = () => {
+      try {
+        const data = JSON.parse(String(reader.result));
+        if (!data || data.app !== 'pulse') throw new Error('not a pulse backup');
+        if (Array.isArray(data.palettes)) {
+          PALETTES.length = BASE_PALETTE_COUNT;
+          for (const p of data.palettes) {
+            if (p && typeof p.name === 'string' && typeof p.bg === 'string' &&
+                Array.isArray(p.colors) && p.colors.length >= 5) {
+              PALETTES.push({ name: p.name, bg: p.bg, colors: p.colors.slice(0, 5) });
+            }
+          }
+          persistPalettes();
+          buildPalettes();
+        }
+        if (data.session && typeof data.session === 'object') applyConfig(data.session);
+        if (state.palette >= PALETTES.length) state.palette = 0;
+        if (Array.isArray(data.looks)) {
+          savedLooks = data.looks
+            .filter((l) => l && typeof l.name === 'string' && l.values && typeof l.values === 'object')
+            .slice(0, 24);
+          storeLooks();
+          renderLooks();
+        }
+        if (typeof data.signature === 'boolean') {
+          signatureOn = data.signature;
+          try { localStorage.setItem('pulse.signature', signatureOn ? '1' : '0'); } catch (e) { /* ignore */ }
+          $('sig-state').textContent = signatureOn ? 'On' : 'Off';
+        }
+        noise = makeNoise(state.seed);
+        syncSegments();
+        refreshers.forEach((r) => r());
+        syncSwatches();
+        clearPresetSelection();
+        syncParticlePool();
+        resyncColors();
+        clearCanvas();
+        spawnAll();
+        paintPreview();
+        updateSeedLabel();
+        scheduleHash();
+        closeHelp();
+        toast('Studio data restored');
+      } catch (e) {
+        toast('Could not read that backup file');
+      }
+    };
+    reader.readAsText(file);
+  }
+
+  $('btn-backup').addEventListener('click', exportBackup);
+  $('btn-restore').addEventListener('click', () => $('inp-restore').click());
+  $('inp-restore').addEventListener('change', (e) => {
+    const file = e.target.files && e.target.files[0];
+    if (file) restoreBackup(file);
+    e.target.value = '';
+  });
+
   function toggleFullscreen() {
     if (document.fullscreenElement) {
       document.exitFullscreen().catch(() => {});
@@ -1449,7 +1526,8 @@
     for (const k of SHARE_KEYS) {
       const v = obj[k];
       if (typeof v !== 'number' || !isFinite(v)) continue;
-      const [lo, hi] = LIMITS[k];
+      const [lo, baseHi] = LIMITS[k];
+      const hi = k === 'palette' ? PALETTES.length - 1 : baseHi;
       let val = Math.max(lo, Math.min(hi, v));
       if (INT_KEYS.has(k)) val = Math.round(val);
       state[k] = val;

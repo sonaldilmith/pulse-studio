@@ -24,6 +24,7 @@ Open `index.html` in any modern browser — no build step, no server required. W
 - **Undo / redo**: step back and forth through parameter, preset, palette and seed changes (`Ctrl+Z` / `Ctrl+Shift+Z`).
 - **Artwork titles & signature**: every seed has a deterministic title (e.g. *Neon Mirage*); the Export menu can stamp the title and seed onto PNG and SVG exports.
 - **Session memory**: your current look and seed are saved locally, so reopening the studio picks up where you left off.
+- **Backup & restore**: the `?` panel can download a JSON backup of your session, saved looks, custom palettes and signature setting, and restore it in any browser.
 - **Share link**: Export → Copy link puts the full state-carrying URL on your clipboard.
 - **Pointer & touch**: move the cursor or drag a finger to push particles around.
 - **Responsive**: the studio adapts to phones and tablets with a compact bottom panel and icon-only top bar.
