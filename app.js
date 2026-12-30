@@ -97,6 +97,7 @@
     { name: 'Bloom',   ...DEFAULTS, palette: 6, speed: 1.1, scale: 0.9, turb: 0.4, push: 0.5, count: 1200, fadeAmt: 0.035, life: 320, width: 1.2, glow: 0.65, depth: 0.7, field: 2, symmetry: 2 },
     { name: 'Acid',    ...DEFAULTS, palette: 7, speed: 2.1, scale: 1.6, turb: 1.0, push: 0.8, count: 1500, fadeAmt: 0.02, life: 200, width: 0.9, glow: 0.7, depth: 0.9, field: 1 },
     { name: 'Nova',    ...DEFAULTS, palette: 8, speed: 1.4, scale: 1.0, turb: 0.6, push: 0.6, count: 1600, fadeAmt: 0.025, life: 300, width: 1.1, glow: 0.8, depth: 0.65, field: 5 },
+    { name: 'Drape',   ...DEFAULTS, palette: 9, speed: 1.1, scale: 0.9, turb: 0.6, push: 0.5, count: 1300, fadeAmt: 0.03, life: 260, width: 1.1, glow: 0.55, depth: 0.7, field: 6, symmetry: 1 },
   ];
 
   const TITLE_A = ['Crimson', 'Silent', 'Neon', 'Lunar', 'Velvet', 'Electric', 'Amber', 'Midnight',
@@ -111,7 +112,7 @@
     return `${TITLE_A[h % TITLE_A.length]} ${TITLE_B[(h >>> 8) % TITLE_B.length]}`;
   }
 
-  const FIELD_NAMES = ['Flow', 'Vortex', 'Waves', 'Curl', 'Ripple', 'Galaxy'];
+  const FIELD_NAMES = ['Flow', 'Vortex', 'Waves', 'Curl', 'Ripple', 'Galaxy', 'Loom'];
   const FIELD_COUNT = FIELD_NAMES.length;
 
   /* cos/sin for 60° kaleidoscope rotations */
@@ -335,6 +336,11 @@
         ang = Math.atan2(dy, dx) + Math.PI * 0.55
             + Math.log(d / pxScale + 24) * 1.15
             + (n1 - 0.5) * TAU * turb * 0.45;
+      } else if (field === 6) {
+        // Loom: soft vertical threads weaving left and right
+        const n1 = noise(nx, ny, t);
+        const weave = Math.sin(p.y * scaleFactor * 3.1 + t * 4 + n1 * TAU * 1.1);
+        ang = Math.PI * 0.5 + weave * (0.4 + turb * 0.6) * 1.15 + (n1 - 0.5) * turb * 0.7;
       } else {
         // Flow: classic animated Perlin-style flow field
         const n1 = noise(nx, ny, t);
