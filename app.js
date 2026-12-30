@@ -657,8 +657,13 @@
     PRESETS.forEach((preset, i) => {
       const btn = document.createElement('button');
       btn.className = 'preset-chip' + (i === 0 ? ' active' : '');
-      btn.textContent = preset.name;
-      btn.title = `${preset.name} — ${PALETTES[preset.palette].name} · ${FIELD_NAMES[preset.field]}`;
+      const dot = document.createElement('span');
+      dot.className = 'chip-dot';
+      const pal = PALETTES[preset.palette];
+      dot.style.background = `linear-gradient(135deg, ${pal.colors[0]}, ${pal.colors[2] || pal.colors[1]})`;
+      btn.appendChild(dot);
+      btn.appendChild(document.createTextNode(preset.name));
+      btn.title = `${preset.name} — ${pal.name} · ${FIELD_NAMES[preset.field]}`;
       btn.addEventListener('click', () => {
         document.querySelectorAll('.preset-chip').forEach((c, k) => c.classList.toggle('active', k === i));
         applyPreset(preset);
@@ -1839,6 +1844,7 @@
   }
 
   /* ---------------------------------- wire ---------------------------------- */
+  $('status-seed').addEventListener('click', copyLink);
   $('btn-undo').addEventListener('click', undo);
   $('btn-redo').addEventListener('click', redo);
   $('btn-play').addEventListener('click', togglePlay);

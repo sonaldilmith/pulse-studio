@@ -270,6 +270,7 @@ html, body {
 
 .preset-row { display: flex; flex-wrap: wrap; gap: 6px; }
 .preset-chip {
+  display: inline-flex; align-items: center; gap: 5px;
   font-family: inherit; font-size: 11px; font-weight: 500;
   padding: 5px 9px; border-radius: 99px; cursor: pointer;
   color: var(--text-dim);
@@ -369,6 +370,18 @@ input[type="range"]::-moz-range-thumb {
   z-index: 8;
 }
 .statusbar .dot { opacity: 0.4; }
+.seed-link {
+  pointer-events: auto;
+  font: inherit; color: inherit;
+  background: none; border: none; padding: 0;
+  cursor: pointer;
+  transition: color .15s ease;
+}
+.seed-link:hover { color: var(--text); }
+.chip-dot {
+  width: 7px; height: 7px; border-radius: 50%;
+  flex: 0 0 auto; display: inline-block;
+}
 .statusbar .hint { margin-left: auto; opacity: 0.75; }
 
 /* ---------- Gallery ---------- */
