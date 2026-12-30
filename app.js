@@ -572,7 +572,7 @@
     PALETTES.forEach((p, i) => {
       const el = document.createElement('button');
       el.className = 'swatch' + (i === state.palette ? ' active' : '');
-      el.title = i >= BASE_PALETTE_COUNT ? `${p.name} — right-click to remove` : p.name;
+      el.title = (i >= BASE_PALETTE_COUNT ? `${p.name} — right-click to remove · ` : `${p.name} · `) + p.colors.join(' ');
       el.setAttribute('aria-label', `${p.name} palette`);
       el.setAttribute('aria-pressed', i === state.palette ? 'true' : 'false');
       el.style.background = `linear-gradient(135deg, ${p.colors[0]}, ${p.colors[2]}, ${p.colors[4]})`;
@@ -699,7 +699,15 @@
       const btn = document.createElement('button');
       btn.className = 'preset-chip custom';
       btn.textContent = look.name;
-      btn.title = 'Saved look — right-click to remove';
+      btn.title = 'Saved look — double-click to rename, right-click to remove';
+      btn.addEventListener('dblclick', () => {
+        const name = window.prompt('Rename look', look.name);
+        if (name && name.trim()) {
+          look.name = name.trim().slice(0, 40);
+          storeLooks();
+          renderLooks();
+        }
+      });
       btn.addEventListener('click', () => {
         clearPresetSelection();
         btn.classList.add('active');
@@ -1475,6 +1483,26 @@
       tile.appendChild(actions);
       strip.appendChild(tile);
     });
+    if (captures.length) {
+      const clear = document.createElement('button');
+      clear.className = 'gallery-clear';
+      clear.textContent = 'Clear';
+      clear.title = 'Remove all stills';
+      clear.addEventListener('click', clearGallery);
+      strip.appendChild(clear);
+    }
+  }
+
+  function clearGallery() {
+    captures.forEach((c) => URL.revokeObjectURL(c.url));
+    captures.length = 0;
+    closeLightbox();
+    renderGallery();
+    openGalleryDB().then((db) => {
+      if (!db) return;
+      try { db.transaction('captures', 'readwrite').objectStore('captures').clear(); } catch (e) { /* ignore */ }
+    });
+    toast('Gallery cleared');
   }
 
   /* -------------------------------- lightbox ------------------------------- */
@@ -1526,6 +1554,18 @@
   $('lb-save').addEventListener('click', () => {
     const c = captures[lightboxIndex];
     if (c) downloadURL(c.url, c.name);
+  });
+  $('lb-copy').addEventListener('click', async () => {
+    const c = captures[lightboxIndex];
+    if (!c) return;
+    try {
+      const blob = await (await fetch(c.url)).blob();
+      const png = blob.type === 'image/png' ? blob : new Blob([await blob.arrayBuffer()], { type: 'image/png' });
+      await navigator.clipboard.write([new ClipboardItem({ 'image/png': png })]);
+      toast('Image copied to clipboard');
+    } catch (e) {
+      toast('Copy not supported here');
+    }
   });
   $('lb-reuse').addEventListener('click', () => {
     const c = captures[lightboxIndex];
@@ -1632,7 +1672,14 @@
         updateSeedLabel();
         scheduleHash();
         closeHelp();
-        toast('Studio data restored');
+        const parts = [];
+        if (Array.isArray(data.looks)) parts.push(`${savedLooks.length} look${savedLooks.length === 1 ? '' : 's'}`);
+        if (Array.isArray(data.palettes)) {
+          const n = PALETTES.length - BASE_PALETTE_COUNT;
+          parts.push(`${n} palette${n === 1 ? '' : 's'}`);
+        }
+        if (Array.isArray(data.stars)) parts.push(`${starredSeeds.length} star${starredSeeds.length === 1 ? '' : 's'}`);
+        toast(parts.length ? `Restored · ${parts.join(' · ')}` : 'Studio data restored');
       } catch (e) {
         toast('Could not read that backup file');
       }
