@@ -86,7 +86,7 @@
   const DEFAULTS = {
     palette: 0, speed: 1.2, scale: 1.0, turb: 0.5, push: 0.6,
     count: 900, fadeAmt: 0.06, life: 260, width: 1.3, glow: 0.55,
-    grain: 0.35, depth: 0.5, colorMode: 0, field: 0, symmetry: 0, pointerMode: 0,
+    grain: 0.35, vignette: 0.6, depth: 0.5, colorMode: 0, field: 0, symmetry: 0, pointerMode: 0,
   };
 
   const PRESETS = [
@@ -438,7 +438,8 @@
 
   function ensureFilm() {
     const g = state.grain;
-    const key = `${W}x${H}:${g.toFixed(2)}`;
+    const v = state.vignette;
+    const key = `${W}x${H}:${g.toFixed(2)}:${v.toFixed(2)}`;
     if (key === filmKey) return;
     filmKey = key;
     filmCanvas.width = Math.max(1, Math.floor(W));
@@ -447,21 +448,23 @@
 
     const vg = f.createRadialGradient(W / 2, H / 2, Math.min(W, H) * 0.28, W / 2, H / 2, Math.max(W, H) * 0.78);
     vg.addColorStop(0, 'rgba(0,0,0,0)');
-    vg.addColorStop(1, `rgba(0,0,0,${0.55 * g})`);
+    vg.addColorStop(1, `rgba(0,0,0,${0.9 * v})`);
     f.fillStyle = vg;
     f.fillRect(0, 0, W, H);
 
-    if (!grainPattern) grainPattern = f.createPattern(grainCanvas, 'repeat');
-    f.globalAlpha = 0.05 * g;
-    f.globalCompositeOperation = 'overlay';
-    f.fillStyle = grainPattern;
-    f.fillRect(0, 0, W, H);
-    f.globalAlpha = 1;
-    f.globalCompositeOperation = 'source-over';
+    if (g > 0.005) {
+      if (!grainPattern) grainPattern = f.createPattern(grainCanvas, 'repeat');
+      f.globalAlpha = 0.05 * g;
+      f.globalCompositeOperation = 'overlay';
+      f.fillStyle = grainPattern;
+      f.fillRect(0, 0, W, H);
+      f.globalAlpha = 1;
+      f.globalCompositeOperation = 'source-over';
+    }
   }
 
   function applyFilm() {
-    if (state.grain <= 0.005) return;
+    if (state.grain <= 0.005 && state.vignette <= 0.005) return;
     ensureFilm();
     ctx.globalCompositeOperation = 'source-over';
     ctx.drawImage(filmCanvas, 0, 0, W, H);
@@ -612,7 +615,7 @@
   }
 
   const LOOK_KEYS = ['palette', 'speed', 'scale', 'turb', 'push', 'count', 'fadeAmt', 'life',
-    'width', 'glow', 'grain', 'depth', 'colorMode', 'field', 'symmetry', 'pointerMode'];
+    'width', 'glow', 'grain', 'vignette', 'depth', 'colorMode', 'field', 'symmetry', 'pointerMode'];
   let savedLooks = [];
 
   function loadLooks() {
@@ -779,6 +782,7 @@
     refreshers.push(bindSlider('rng-depth', 'out-depth', 'depth', (v) => v.toFixed(2)));
     refreshers.push(bindSlider('rng-glow', 'out-glow', 'glow', (v) => v.toFixed(2)));
     refreshers.push(bindSlider('rng-grain', 'out-grain', 'grain', (v) => v.toFixed(2)));
+    refreshers.push(bindSlider('rng-vignette', 'out-vignette', 'vignette', (v) => v.toFixed(2)));
   }
 
   function bindSegmented(id, key) {
@@ -1135,11 +1139,12 @@
       strokes += `<use href="#${id}" stroke="${color}" stroke-width="${px(lw)}" opacity="0.85"/>\n`;
     });
 
-    const hasFilm = g > 0.005;
-    const vignette = hasFilm
-      ? `<radialGradient id="vig" cx="50%" cy="50%" r="75%"><stop offset="55%" stop-color="#000" stop-opacity="0"/><stop offset="100%" stop-color="#000" stop-opacity="${amt(0.55 * g)}"/></radialGradient>`
+    const hasGrain = g > 0.005;
+    const hasVig = state.vignette > 0.005;
+    const vignette = hasVig
+      ? `<radialGradient id="vig" cx="50%" cy="50%" r="75%"><stop offset="55%" stop-color="#000" stop-opacity="0"/><stop offset="100%" stop-color="#000" stop-opacity="${amt(0.9 * state.vignette)}"/></radialGradient>`
       : '';
-    const grainFilter = hasFilm
+    const grainFilter = hasGrain
       ? `<filter id="grain" x="0" y="0" width="100%" height="100%"><feTurbulence type="fractalNoise" baseFrequency="0.9" numOctaves="2" stitchTiles="stitch"/><feColorMatrix type="saturate" values="0"/></filter>`
       : '';
 
@@ -1147,7 +1152,7 @@
       ? `<g text-anchor="end" font-family="Inter, system-ui, sans-serif" fill="#ffffff"><text x="${w - 24}" y="${h - 42}" font-size="${Math.max(14, Math.round(Math.min(w, h) * 0.022))}" font-weight="600" opacity="0.62">${artworkTitle(state.seed)}</text><text x="${w - 24}" y="${h - 20}" font-family="'JetBrains Mono', monospace" font-size="${Math.max(10, Math.round(Math.min(w, h) * 0.016))}" opacity="0.45">PULSE · seed ${String(state.seed).padStart(4, '0')}</text></g>`
       : '';
 
-    return `<?xml version="1.0" encoding="UTF-8"?>\n<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}">\n<defs>\n${defs}${vignette}${grainFilter}</defs>\n<rect width="${w}" height="${h}" fill="${pal.bg}"/>\n<g fill="none" stroke-linecap="round" stroke-linejoin="round">\n${strokes}</g>\n${hasFilm ? `<rect width="${w}" height="${h}" fill="url(#vig)"/>\n<rect width="${w}" height="${h}" filter="url(#grain)" opacity="${amt(0.05 * g)}" style="mix-blend-mode:overlay"/>` : ''}${signature ? `\n${signature}` : ''}\n</svg>`;
+    return `<?xml version="1.0" encoding="UTF-8"?>\n<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}">\n<defs>\n${defs}${vignette}${grainFilter}</defs>\n<rect width="${w}" height="${h}" fill="${pal.bg}"/>\n<g fill="none" stroke-linecap="round" stroke-linejoin="round">\n${strokes}</g>\n${hasVig ? `<rect width="${w}" height="${h}" fill="url(#vig)"/>` : ''}${hasGrain ? `\n<rect width="${w}" height="${h}" filter="url(#grain)" opacity="${amt(0.05 * g)}" style="mix-blend-mode:overlay"/>` : ''}${signature ? `\n${signature}` : ''}\n</svg>`;
   }
 
   function exportSVG() {
@@ -1538,7 +1543,7 @@
 
   /* ------------------------------ share state ------------------------------ */
   const SHARE_KEYS = ['palette', 'speed', 'scale', 'turb', 'push', 'count', 'fadeAmt', 'life',
-    'width', 'glow', 'grain', 'depth', 'colorMode', 'field', 'symmetry', 'pointerMode', 'seed'];
+    'width', 'glow', 'grain', 'vignette', 'depth', 'colorMode', 'field', 'symmetry', 'pointerMode', 'seed'];
 
   function syncHash() {
     const out = {};
@@ -1562,7 +1567,7 @@
   const LIMITS = {
     palette: [0, PALETTES.length - 1], speed: [0.1, 4], scale: [0.2, 4], turb: [0, 2], push: [0, 1],
     count: [100, 4000], fadeAmt: [0.01, 0.3], life: [40, 900], width: [0.4, 5], glow: [0, 1],
-    grain: [0, 1], depth: [0, 1], colorMode: [0, 3], field: [0, FIELD_COUNT - 1], symmetry: [0, 3],
+    grain: [0, 1], vignette: [0, 1], depth: [0, 1], colorMode: [0, 3], field: [0, FIELD_COUNT - 1], symmetry: [0, 3],
     pointerMode: [0, 2], seed: [0, 999999],
   };
   const INT_KEYS = new Set(['palette', 'count', 'colorMode', 'field', 'symmetry', 'pointerMode', 'seed']);

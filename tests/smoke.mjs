@@ -146,7 +146,7 @@ try {
   await ev(`document.querySelector('#panel-tabs button[data-tab="look"]').click()`);
   await sleep(150);
   check('tab navigation switches page', await ev(`document.querySelector('.tab-page[data-page="look"]').hidden === false`));
-  check('11 labelled sliders', (await ev(`document.querySelectorAll('input[type=range][aria-label]').length`)) === 11);
+  check('12 labelled sliders', (await ev(`document.querySelectorAll('input[type=range][aria-label]').length`)) === 12);
 
   check('no console errors', pageErrors.length === 0, pageErrors.join(' | ').slice(0, 200));
 } catch (e) {
