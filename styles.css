@@ -525,6 +525,33 @@ kbd {
   min-width: 22px; text-align: center;
 }
 
+/* ---------- Welcome ---------- */
+.welcome {
+  position: fixed; inset: 0;
+  display: grid; place-items: center;
+  padding: 20px;
+  background: rgba(5, 5, 10, 0.72);
+  backdrop-filter: blur(10px);
+  z-index: 46;
+  animation: fade-in .2s ease;
+}
+.welcome[hidden] { display: none; }
+.welcome-card {
+  width: min(380px, 92vw);
+  padding: 26px 24px 22px;
+  border-radius: 18px;
+  background: var(--panel);
+  border: 1px solid var(--panel-border);
+  box-shadow: var(--shadow);
+  display: flex; flex-direction: column; gap: 12px;
+}
+.welcome-mark { width: 42px; height: 42px; border-radius: 12px; }
+.welcome-card h2 { font-size: 19px; letter-spacing: -0.01em; }
+.welcome-card p { font-size: 13px; line-height: 1.5; color: var(--text-dim); }
+.welcome-tips { list-style: none; display: flex; flex-direction: column; gap: 7px; }
+.welcome-tips li { display: flex; align-items: center; gap: 9px; font-size: 12.5px; }
+.welcome-btn { justify-content: center; height: 40px; margin-top: 4px; }
+
 /* ---------- Toast ---------- */
 .toast {
   position: fixed;

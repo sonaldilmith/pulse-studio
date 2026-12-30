@@ -1388,6 +1388,16 @@
   $('help-close').addEventListener('click', closeHelp);
   help.addEventListener('click', (e) => { if (e.target === help) closeHelp(); });
 
+  /* --------------------------------- welcome -------------------------------- */
+  const welcome = $('welcome');
+  function dismissWelcome() {
+    if (welcome.hidden) return;
+    welcome.hidden = true;
+    try { localStorage.setItem('pulse.welcomed', '1'); } catch (e) { /* storage unavailable */ }
+  }
+  $('welcome-start').addEventListener('click', dismissWelcome);
+  welcome.addEventListener('click', (e) => { if (e.target === welcome) dismissWelcome(); });
+
   /* ------------------------------ backup / restore -------------------------- */
   function exportBackup() {
     const session = {};
@@ -1695,6 +1705,11 @@
 
   window.addEventListener('keydown', (e) => {
     if (e.target instanceof Element && e.target.matches('input, textarea')) return;
+    if (!welcome.hidden) {
+      if (e.key === 'Tab') { trapTab(welcome, e); return; }
+      if (e.key === 'Escape' || e.key === 'Enter') { e.preventDefault(); dismissWelcome(); }
+      return;
+    }
     if (!help.hidden) {
       if (e.key === 'Tab') { trapTab(help, e); return; }
       if (e.key === 'Escape' || e.key === '?') closeHelp();
@@ -1761,5 +1776,11 @@
   if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
     navigator.serviceWorker.register('sw.js').catch(() => {});
   }
+  try {
+    if (localStorage.getItem('pulse.welcomed') !== '1') {
+      welcome.hidden = false;
+      $('welcome-start').focus();
+    }
+  } catch (e) { /* storage unavailable */ }
   requestAnimationFrame(frame);
 })();
