@@ -5,6 +5,7 @@
   'use strict';
 
   /* ---------------------------------- utils --------------------------------- */
+  const APP_VERSION = '4.0.0';
   const TAU = Math.PI * 2;
   const $ = (id) => document.getElementById(id);
 
@@ -550,7 +551,13 @@
     add.title = 'New custom palette';
     add.setAttribute('aria-label', 'New custom palette');
     add.addEventListener('click', () => {
-      $('palette-builder').hidden = !$('palette-builder').hidden;
+      const builder = $('palette-builder');
+      if (builder.hidden) {
+        const pal = PALETTES[state.palette];
+        $('pb-a').value = pal.colors[0];
+        $('pb-b').value = pal.colors[2] || pal.colors[1];
+      }
+      builder.hidden = !builder.hidden;
     });
     grid.appendChild(add);
   }
@@ -1424,6 +1431,7 @@
     const data = {
       app: 'pulse',
       version: 1,
+      appVersion: APP_VERSION,
       exportedAt: new Date().toISOString(),
       session,
       looks: savedLooks,
@@ -1599,6 +1607,14 @@
     toast(PALETTES[state.palette].name);
   }
 
+  function cyclePreset(delta) {
+    const chips = [...document.querySelectorAll('.preset-chip:not(.custom)')];
+    if (!chips.length) return;
+    const current = chips.findIndex((c) => c.classList.contains('active'));
+    const next = (current + delta + chips.length) % chips.length;
+    chips[next].click();
+  }
+
   async function copyLink() {
     syncHash();
     const url = location.href;
@@ -1772,6 +1788,8 @@
     if (e.key === 'r' || e.key === 'R') reseed();
     if (e.key === 'p') cyclePalette(1);
     if (e.key === 'P') cyclePalette(-1);
+    if (e.key === 'ArrowDown') { e.preventDefault(); cyclePreset(1); }
+    if (e.key === 'ArrowUp') { e.preventDefault(); cyclePreset(-1); }
     if (e.key === '[') stepSeed(-1);
     if (e.key === ']') stepSeed(1);
     if (e.key === 'x' || e.key === 'X') shuffle();
@@ -1814,6 +1832,7 @@
   syncSwatches();
   updateSeedLabel();
   $('sig-state').textContent = signatureOn ? 'On' : 'Off';
+  $('help-version').textContent = `PULSE v${APP_VERSION} · zero dependencies`;
   recordHistory();
   resize();
   if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
