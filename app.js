@@ -5,7 +5,7 @@
   'use strict';
 
   /* ---------------------------------- utils --------------------------------- */
-  const APP_VERSION = '4.0.0';
+  const APP_VERSION = '4.1.0';
   const TAU = Math.PI * 2;
   const $ = (id) => document.getElementById(id);
 
@@ -199,7 +199,7 @@
     } else if (mode === 1) {
       base = [];
       for (let i = 0; i < 24; i++) base.push(`hsl(${i * 15}, 92%, 62%)`);
-    } else if (mode === 3) {
+    } else if (mode === 3 || mode === 4) {
       base = pal.colors;
     } else {
       base = [pal.colors[0], pal.colors[2]];
@@ -222,6 +222,9 @@
       const r = Math.sqrt(dx * dx + dy * dy) / (0.5 * Math.sqrt(W * W + H * H));
       const n = PALETTES[state.palette].colors.length;
       base = Math.min(n - 1, (((r * 2.2) % 1) * n) | 0);
+    } else if (mode === 4) {
+      const n = PALETTES[state.palette].colors.length;
+      base = Math.min(n - 1, Math.max(0, (((p.speed - 0.6) / 0.9) * n) | 0));
     } else base = p.color & 1;
     const v = 0.5 + (p.depth - 0.5) * state.depth;
     const tier = v < 1 / 3 ? 0 : v < 2 / 3 ? 1 : 2;
@@ -1408,7 +1411,7 @@
   function settingsSummary(values, seed) {
     const parts = [artworkTitle(seed), `seed ${String(seed).padStart(4, '0')}`, PALETTES[values.palette].name, FIELD_NAMES[values.field]];
     if (values.symmetry > 0) parts.push(['', 'Mirror', 'Quad', 'Kaleido'][values.symmetry]);
-    if (values.colorMode > 0) parts.push(['', 'Spectrum', 'Duotone', 'Bands'][values.colorMode]);
+    if (values.colorMode > 0) parts.push(['', 'Spectrum', 'Duotone', 'Bands', 'Heat'][values.colorMode]);
     return parts.join(' · ');
   }
 
@@ -1551,6 +1554,14 @@
 
   $('lb-close').addEventListener('click', closeLightbox);
   lightbox.addEventListener('click', (e) => { if (e.target === lightbox) closeLightbox(); });
+  let lightboxTouchX = null;
+  lightbox.addEventListener('touchstart', (e) => { lightboxTouchX = e.touches[0].clientX; }, { passive: true });
+  lightbox.addEventListener('touchend', (e) => {
+    if (lightboxTouchX === null) return;
+    const dx = e.changedTouches[0].clientX - lightboxTouchX;
+    lightboxTouchX = null;
+    if (Math.abs(dx) > 40) stepLightbox(dx < 0 ? 1 : -1);
+  }, { passive: true });
   $('lb-save').addEventListener('click', () => {
     const c = captures[lightboxIndex];
     if (c) downloadURL(c.url, c.name);
@@ -1755,7 +1766,7 @@
   const LIMITS = {
     palette: [0, PALETTES.length - 1], speed: [0.1, 4], scale: [0.2, 4], turb: [0, 2], push: [0, 1],
     count: [100, 4000], fadeAmt: [0.01, 0.3], life: [40, 900], width: [0.4, 5], glow: [0, 1],
-    grain: [0, 1], vignette: [0, 1], depth: [0, 1], colorMode: [0, 3], field: [0, FIELD_COUNT - 1], symmetry: [0, 3],
+    grain: [0, 1], vignette: [0, 1], depth: [0, 1], colorMode: [0, 4], field: [0, FIELD_COUNT - 1], symmetry: [0, 3],
     pointerMode: [0, 2], seed: [0, 999999],
   };
   const INT_KEYS = new Set(['palette', 'count', 'colorMode', 'field', 'symmetry', 'pointerMode', 'seed']);
@@ -1936,6 +1947,14 @@
   $('btn-seed-prev').addEventListener('click', () => stepSeed(-1));
   $('btn-seed-next').addEventListener('click', () => stepSeed(1));
   $('btn-seed-star').addEventListener('click', toggleStar);
+  $('btn-seed-star').addEventListener('contextmenu', (e) => {
+    e.preventDefault();
+    if (!starredSeeds.length) return;
+    starredSeeds = [];
+    storeStars();
+    renderStars();
+    toast('Favourites cleared');
+  });
   const seedInput = $('inp-seed');
   seedInput.addEventListener('change', (e) => setSeed(parseInt(e.target.value, 10)));
   seedInput.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); seedInput.blur(); } });
@@ -1995,6 +2014,7 @@
     if (e.key === 'x' || e.key === 'X') shuffle();
     if (e.key === 'a' || e.key === 'A') toggleAuto();
     if (e.key === 'c' || e.key === 'C') captureStill();
+    if (e.key === 'd' || e.key === 'D') saveLook();
     if (e.key === 'f' || e.key === 'F') toggleFullscreen();
     if (e.key === 's' || e.key === 'S') exportPNG();
     if (e.key === 'h' || e.key === 'H') document.body.classList.toggle('ui-hidden');

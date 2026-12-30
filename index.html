@@ -9,7 +9,11 @@
 <meta property="og:title" content="PULSE — Generative Art Studio" />
 <meta property="og:description" content="Flow-field particle art right in your browser. Six motion fields, symmetry, ten palettes, PNG & SVG export." />
 <meta property="og:type" content="website" />
+<meta property="og:image" content="docs/screenshot.png" />
 <meta name="twitter:card" content="summary_large_image" />
+<meta name="apple-mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+<meta name="apple-mobile-web-app-title" content="PULSE" />
 <link rel="icon" type="image/svg+xml" href="favicon.svg" />
 <link rel="apple-touch-icon" href="docs/icon-512.png" />
 <link rel="manifest" href="manifest.webmanifest" />
@@ -20,6 +24,7 @@
 <link rel="stylesheet" href="styles.css" />
 </head>
 <body>
+  <noscript><div class="noscript">PULSE paints with JavaScript — please enable it and reload.</div></noscript>
   <canvas id="stage"></canvas>
 
   <header class="topbar">
@@ -170,11 +175,12 @@
       <div class="tab-page" data-page="look" hidden>
         <div class="slider-row">
           <div class="slider-meta"><span>Colour mode</span></div>
-          <div class="segmented four" id="color-mode">
+          <div class="segmented five" id="color-mode">
             <button data-mode="0" class="active">Palette</button>
             <button data-mode="1">Spectrum</button>
             <button data-mode="2">Duotone</button>
             <button data-mode="3">Bands</button>
+            <button data-mode="4">Heat</button>
           </div>
         </div>
         <div class="slider-row">
@@ -274,6 +280,7 @@
         <li><kbd>↑</kbd><kbd>↓</kbd><span>Previous / next preset</span></li>
         <li><kbd>A</kbd><span>Live mode — evolve the art every 12 s</span></li>
         <li><kbd>C</kbd><span>Capture still to the gallery</span></li>
+        <li><kbd>D</kbd><span>Save the current look</span></li>
         <li><kbd>S</kbd><span>Export PNG</span></li>
         <li><kbd>F</kbd><span>Toggle fullscreen</span></li>
         <li><kbd>H</kbd><span>Hide / show the interface</span></li>

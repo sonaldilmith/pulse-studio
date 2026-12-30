@@ -10,7 +10,7 @@ Open `index.html` in any modern browser — no build step, no server required. W
 
 - **Eight motion fields**: Flow, Vortex, Waves, Curl, Ripple (interfering wave sources), Galaxy (spiral arms with inward pull), Loom (weaving vertical threads) and Orbit (strange-attractor filigree).
 - **Symmetry**: Off, Mirror, Quad and 6-fold Kaleidoscope.
-- **Colour modes**: Palette, Spectrum, Duotone and Bands (colours radiating from the centre), across twelve hand-tuned palettes.
+- **Colour modes**: Palette, Spectrum, Duotone, Bands (colours radiating from the centre) and Heat (palette index from particle speed), across twelve hand-tuned palettes.
 - **Depth**: a slider that mixes thin background trails with bold foreground streaks for a layered look.
 - **Palette-aware UI**: the interface accents shift to echo whichever palette is selected.
 - **Custom palettes**: pick a start and end colour to generate a new 5-step palette; it's saved locally and removed with a right-click.
@@ -44,6 +44,7 @@ Open `index.html` in any modern browser — no build step, no server required. W
 | `X` | Shuffle parameters |
 | `A` | Toggle live evolve mode |
 | `C` | Capture still |
+| `D` | Save the current look |
 | `S` | Export PNG |
 | `F` | Toggle fullscreen |
 | `H` | Hide / show UI |
@@ -55,6 +56,7 @@ Open `index.html` in any modern browser — no build step, no server required. W
 - `app.js` — noise, particle simulation, renderer and UI wiring
 - `tests/smoke.mjs` — zero-dependency end-to-end smoke test (headless Chrome/Edge over CDP)
 - `sw.js`, `manifest.webmanifest`, `docs/` — PWA shell, icons and screenshots
+- `ARCHITECTURE.md` — how the renderer, fields, persistence and exports fit together
 
 ## Testing
 
