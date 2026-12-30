@@ -52,3 +52,13 @@ Open `index.html` in any modern browser — no build step, no server required. W
 - `index.html` — layout and controls
 - `styles.css` — studio UI styling
 - `app.js` — noise, particle simulation, renderer and UI wiring
+- `tests/smoke.mjs` — zero-dependency end-to-end smoke test (headless Chrome/Edge over CDP)
+- `sw.js`, `manifest.webmanifest`, `docs/` — PWA shell, icons and screenshots
+
+## Testing
+
+```bash
+node tests/smoke.mjs
+```
+
+The smoke test boots the real page in headless Chrome/Edge, drives the UI through the DevTools protocol and checks presets, undo, seed stepping, shuffle, help, export menu, signature, tabs and console cleanliness. Set `PULSE_BROWSER=/path/to/chrome` if auto-detection fails. CI runs it on every push via `.github/workflows/ci.yml`.
