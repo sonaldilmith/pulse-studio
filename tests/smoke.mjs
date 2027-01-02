@@ -148,6 +148,40 @@ try {
   check('tab navigation switches page', await ev(`document.querySelector('.tab-page[data-page="look"]').hidden === false`));
   check('12 labelled sliders', (await ev(`document.querySelectorAll('input[type=range][aria-label]').length`)) === 12);
 
+  const symBefore = await ev(`[...document.querySelectorAll('#symmetry-mode button')].findIndex(b => b.classList.contains('active'))`);
+  await key('m');
+  await sleep(150);
+  const symAfter = await ev(`[...document.querySelectorAll('#symmetry-mode button')].findIndex(b => b.classList.contains('active'))`);
+  check('M cycles symmetry', symAfter === (symBefore + 1) % 4);
+
+  await ev(`document.querySelector('.preset-chip').dispatchEvent(new PointerEvent('pointerenter'))`);
+  await sleep(600);
+  check('preset hover preview appears', await ev(`!document.getElementById('preset-preview').hidden`));
+  await ev(`document.querySelector('.preset-chip').dispatchEvent(new PointerEvent('pointerleave'))`);
+
+  const seedBeforeStar = await ev(`document.getElementById('inp-seed').value`);
+  await ev(`document.getElementById('btn-seed-star').click()`);
+  await sleep(150);
+  check('star adds a seed favourite', (await ev(`document.querySelectorAll('.seed-fav').length`)) === 1);
+  await ev(`document.querySelector('.seed-fav').dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true }))`);
+  await sleep(150);
+  check('right-click removes the favourite', (await ev(`document.querySelectorAll('.seed-fav').length`)) === 0, 'seed ' + seedBeforeStar);
+
+  await ev(`document.querySelector('.swatch.add-swatch').click()`);
+  await sleep(150);
+  check('palette builder opens', await ev(`!document.getElementById('palette-builder').hidden`));
+  await ev(`document.getElementById('pb-add').click()`);
+  await sleep(250);
+  check('custom palette added', (await ev(`document.querySelectorAll('.swatch:not(.add-swatch)').length`)) === 13);
+  await ev(`(() => { const s = document.querySelectorAll('.swatch'); s[s.length - 2].dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true })); })()`);
+  await sleep(250);
+  check('custom palette removed', (await ev(`document.querySelectorAll('.swatch:not(.add-swatch)').length`)) === 12);
+
+  await ev(`document.getElementById('btn-play').click()`);
+  await sleep(150);
+  check('pause toggles status text', (await ev(`document.getElementById('fps').textContent`)) === 'paused');
+  await ev(`document.getElementById('btn-play').click()`);
+
   check('no console errors', pageErrors.length === 0, pageErrors.join(' | ').slice(0, 200));
 } catch (e) {
   failed++;
