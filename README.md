@@ -52,7 +52,8 @@ Open `index.html` in any modern browser — no build step, no server required. W
 | `A` | Toggle live evolve mode |
 | `C` | Capture still |
 | `D` | Save the current look |
-| `S` | Export PNG |
+| `S` / `Shift+S` | Export PNG / open the export menu |
+| `/` | Focus the seed box |
 | `F` | Toggle fullscreen |
 | `H` | Hide / show UI |
 

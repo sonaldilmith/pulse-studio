@@ -722,7 +722,7 @@
       try {
         const pal = PALETTES[preset.palette];
         $('preset-preview-img').src = presetPreviewUrl(preset);
-        $('preset-preview-text').textContent = `${preset.name} — ${pal.name} · ${FIELD_NAMES[preset.field]}`;
+        $('preset-preview-text').textContent = `${preset.name} — ${(pal || PALETTES[0]).name} · ${FIELD_NAMES[preset.field] || FIELD_NAMES[0]}`;
         const el = $('preset-preview');
         el.hidden = false;
         const r = chip.getBoundingClientRect();
@@ -765,6 +765,10 @@
       btn.setAttribute('aria-pressed', 'false');
       btn.textContent = look.name;
       btn.title = 'Saved look — double-click to rename, right-click to remove';
+      btn.addEventListener('pointerenter', () => schedulePresetPreview({ name: look.name, ...look.values }, btn));
+      btn.addEventListener('pointerleave', cancelPresetPreview);
+      btn.addEventListener('focus', () => schedulePresetPreview({ name: look.name, ...look.values }, btn));
+      btn.addEventListener('blur', cancelPresetPreview);
       btn.addEventListener('dblclick', () => {
         const name = window.prompt('Rename look', look.name);
         if (name && name.trim()) {
@@ -2139,7 +2143,12 @@
     if (e.key === 'd' || e.key === 'D') saveLook();
     if (e.key === 'f' || e.key === 'F') toggleFullscreen();
     if (e.key === 'g' || e.key === 'G') togglePresent();
-    if (e.key === 's' || e.key === 'S') exportPNG();
+    if (e.key === 's' && !e.shiftKey) exportPNG();
+    if (e.key === 'S') {
+      exportMenu.hidden = false;
+      exportBtn.setAttribute('aria-expanded', 'true');
+    }
+    if (e.key === '/') { e.preventDefault(); seedInput.focus(); }
     if (e.key === 'h' || e.key === 'H') document.body.classList.toggle('ui-hidden');
   });
 
