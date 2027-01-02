@@ -628,6 +628,24 @@
     return '#' + A.map((v, i) => Math.round(v + (B[i] - v) * t).toString(16).padStart(2, '0')).join('');
   }
 
+  function hslToHex(h, s, l) {
+    s /= 100; l /= 100;
+    const a = s * Math.min(l, 1 - l);
+    const f = (n) => {
+      const k = (n + h / 30) % 12;
+      const c = l - a * Math.max(-1, Math.min(k - 3, 9 - k, 1));
+      return Math.round(c * 255).toString(16).padStart(2, '0');
+    };
+    return `#${f(0)}${f(8)}${f(4)}`;
+  }
+
+  function randomPalettePair() {
+    const h1 = Math.random() * 360;
+    const h2 = (h1 + 90 + Math.random() * 150) % 360;
+    $('pb-a').value = hslToHex(h1, 82, 62);
+    $('pb-b').value = hslToHex(h2, 82, 62);
+  }
+
   function persistPalettes() {
     try {
       localStorage.setItem('pulse.palettes', JSON.stringify(PALETTES.slice(BASE_PALETTE_COUNT)));
@@ -981,6 +999,7 @@
     const title = artworkTitle(state.seed);
     $('status-seed').textContent = `seed ${String(state.seed).padStart(4, '0')} · ${title}`;
     document.title = `${title} — PULSE`;
+    canvas.setAttribute('aria-label', `Generative artwork — ${title}`);
     const input = $('inp-seed');
     if (input && document.activeElement !== input) input.value = state.seed;
     if (starredSeeds) syncStarButton();
@@ -2054,6 +2073,7 @@
   });
   $('btn-save-look').addEventListener('click', saveLook);
   $('pb-add').addEventListener('click', addCustomPalette);
+  $('pb-dice').addEventListener('click', randomPalettePair);
   $('btn-seed-random').addEventListener('click', reseed);
   $('btn-seed-prev').addEventListener('click', () => stepSeed(-1));
   $('btn-seed-next').addEventListener('click', () => stepSeed(1));
