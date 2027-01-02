@@ -669,12 +669,67 @@
       btn.appendChild(document.createTextNode(preset.name));
       btn.title = `${preset.name} — ${pal.name} · ${FIELD_NAMES[preset.field]}`;
       btn.addEventListener('click', () => {
+        cancelPresetPreview();
         document.querySelectorAll('.preset-chip').forEach((c, k) => c.classList.toggle('active', k === i));
         applyPreset(preset);
       });
+      btn.addEventListener('pointerenter', () => schedulePresetPreview(preset, btn));
+      btn.addEventListener('pointerleave', cancelPresetPreview);
+      btn.addEventListener('focus', () => schedulePresetPreview(preset, btn));
+      btn.addEventListener('blur', cancelPresetPreview);
       row.appendChild(btn);
     });
     renderLooks();
+  }
+
+  /* Hovering a preset renders a small preview of it with the current seed. */
+  const presetPreviewCache = new Map();
+  let presetPreviewTimer = null;
+
+  function cancelPresetPreview() {
+    clearTimeout(presetPreviewTimer);
+    presetPreviewTimer = null;
+    const el = $('preset-preview');
+    if (el) el.hidden = true;
+  }
+
+  function presetPreviewUrl(preset) {
+    const key = `${preset.name}:${state.seed}`;
+    if (presetPreviewCache.has(key)) return presetPreviewCache.get(key);
+    const keep = {};
+    for (const k of LOOK_KEYS) keep[k] = state[k];
+    for (const k of LOOK_KEYS) if (k in preset) state[k] = preset[k];
+    let off;
+    try {
+      off = renderAt(220, 124, 220 / Math.max(1, W), 140);
+    } finally {
+      for (const k of LOOK_KEYS) state[k] = keep[k];
+    }
+    const url = off.toDataURL('image/jpeg', 0.82);
+    if (presetPreviewCache.size > 30) presetPreviewCache.clear();
+    presetPreviewCache.set(key, url);
+    return url;
+  }
+
+  function schedulePresetPreview(preset, chip) {
+    clearTimeout(presetPreviewTimer);
+    presetPreviewTimer = setTimeout(() => {
+      try {
+        const pal = PALETTES[preset.palette];
+        $('preset-preview-img').src = presetPreviewUrl(preset);
+        $('preset-preview-text').textContent = `${preset.name} — ${pal.name} · ${FIELD_NAMES[preset.field]}`;
+        const el = $('preset-preview');
+        el.hidden = false;
+        const r = chip.getBoundingClientRect();
+        const width = 244;
+        const height = 168;
+        const left = Math.min(window.innerWidth - width - 8, Math.max(8, r.left + r.width / 2 - width / 2));
+        let top = r.bottom + 8;
+        if (top + height > window.innerHeight) top = Math.max(8, r.top - height - 8);
+        el.style.left = left + 'px';
+        el.style.top = top + 'px';
+      } catch (e) { /* preview is best-effort */ }
+    }, 260);
   }
 
   const LOOK_KEYS = ['palette', 'speed', 'scale', 'turb', 'push', 'count', 'fadeAmt', 'life',
