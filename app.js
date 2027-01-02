@@ -5,7 +5,7 @@
   'use strict';
 
   /* ---------------------------------- utils --------------------------------- */
-  const APP_VERSION = '4.1.0';
+  const APP_VERSION = '4.2.0';
   const TAU = Math.PI * 2;
   const $ = (id) => document.getElementById(id);
 
@@ -661,6 +661,7 @@
     PRESETS.forEach((preset, i) => {
       const btn = document.createElement('button');
       btn.className = 'preset-chip' + (i === 0 ? ' active' : '');
+      btn.setAttribute('aria-pressed', i === 0 ? 'true' : 'false');
       const dot = document.createElement('span');
       dot.className = 'chip-dot';
       const pal = PALETTES[preset.palette];
@@ -670,7 +671,11 @@
       btn.title = `${preset.name} — ${pal.name} · ${FIELD_NAMES[preset.field]}`;
       btn.addEventListener('click', () => {
         cancelPresetPreview();
-        document.querySelectorAll('.preset-chip').forEach((c, k) => c.classList.toggle('active', k === i));
+        document.querySelectorAll('.preset-chip').forEach((c, k) => {
+          const on = k === i;
+          c.classList.toggle('active', on);
+          c.setAttribute('aria-pressed', on ? 'true' : 'false');
+        });
         applyPreset(preset);
       });
       btn.addEventListener('pointerenter', () => schedulePresetPreview(preset, btn));
@@ -757,6 +762,7 @@
     savedLooks.forEach((look, i) => {
       const btn = document.createElement('button');
       btn.className = 'preset-chip custom';
+      btn.setAttribute('aria-pressed', 'false');
       btn.textContent = look.name;
       btn.title = 'Saved look — double-click to rename, right-click to remove';
       btn.addEventListener('dblclick', () => {
@@ -770,6 +776,7 @@
       btn.addEventListener('click', () => {
         clearPresetSelection();
         btn.classList.add('active');
+        btn.setAttribute('aria-pressed', 'true');
         const values = {};
         for (const k of LOOK_KEYS) {
           const v = look.values[k];
@@ -815,11 +822,18 @@
   }
 
   function clearPresetSelection() {
-    document.querySelectorAll('.preset-chip').forEach((c) => c.classList.remove('active'));
+    document.querySelectorAll('.preset-chip').forEach((c) => {
+      c.classList.remove('active');
+      c.setAttribute('aria-pressed', 'false');
+    });
   }
 
   function setActivePreset(index) {
-    document.querySelectorAll('.preset-chip').forEach((c, k) => c.classList.toggle('active', k === index));
+    document.querySelectorAll('.preset-chip').forEach((c, k) => {
+      const on = k === index;
+      c.classList.toggle('active', on);
+      c.setAttribute('aria-pressed', on ? 'true' : 'false');
+    });
   }
 
   function syncSegments() {

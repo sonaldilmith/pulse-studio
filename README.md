@@ -18,7 +18,7 @@ Open `index.html` in any modern browser — no build step, no server required. W
 - **Depth**: a slider that mixes thin background trails with bold foreground streaks for a layered look.
 - **Palette-aware UI**: the interface accents shift to echo whichever palette is selected.
 - **Custom palettes**: pick a start and end colour to generate a new 5-step palette; it's saved locally and removed with a right-click.
-- **Curated presets**: Drift, Storm, Solar, Etch, Meadow, Aurora, Prism, Bloom, Acid, Nova, Drape, Frostbite and Chrysalis.
+- **Curated presets**: Drift, Storm, Solar, Etch, Meadow, Aurora, Prism, Bloom, Acid, Nova, Drape, Frostbite, Chrysalis and Nocturne — hover any chip for a live mini-preview rendered with the current seed.
 - **Saved looks**: save the current settings as a reusable chip in the browser (`+ Save look`); right-click a saved chip to remove it.
 - **Shuffle**: one click (or `X`) rolls a curated combination of field, palette, symmetry and motion settings.
 - **Live mode**: press the ✦ toggle (or `A`) and the studio slowly evolves — stepping seeds, shuffling every ~48 s and cycling presets every ~72 s, ideal for an ambient display.
