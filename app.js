@@ -1508,8 +1508,8 @@
 
       const img = document.createElement('button');
       img.className = 'shot-img';
-      img.title = `Preview still · seed ${c.seed}`;
-      img.setAttribute('aria-label', `Preview still from seed ${c.seed}`);
+      img.title = `Preview still · ${artworkTitle(c.seed)} · seed ${c.seed}`;
+      img.setAttribute('aria-label', `Preview still ${artworkTitle(c.seed)} from seed ${c.seed}`);
       img.style.backgroundImage = `url(${c.thumb})`;
       img.addEventListener('click', () => openLightbox(i));
 
@@ -1579,6 +1579,8 @@
     $('lightbox-img').src = c.url;
     $('lightbox-img').alt = `Captured still — ${info}`;
     $('lightbox-info').textContent = info;
+    $('lb-prev').hidden = index <= 0;
+    $('lb-next').hidden = index >= captures.length - 1;
     lightbox.hidden = false;
     $('lb-close').focus();
   }
@@ -1609,6 +1611,8 @@
   }
 
   $('lb-close').addEventListener('click', closeLightbox);
+  $('lb-prev').addEventListener('click', () => stepLightbox(-1));
+  $('lb-next').addEventListener('click', () => stepLightbox(1));
   lightbox.addEventListener('click', (e) => { if (e.target === lightbox) closeLightbox(); });
   let lightboxTouchX = null;
   lightbox.addEventListener('touchstart', (e) => { lightboxTouchX = e.touches[0].clientX; }, { passive: true });
